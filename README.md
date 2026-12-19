@@ -10,7 +10,7 @@ Drag or use the arrow keys to explore nine gardens at a fixed scale. Press Home 
 
 Choose **Create** to pause the morning. Plant red or golden apples, bananas, pomegranates, pears, figs or grapes. Pick **Animals** to bring a platypus, frog, snail, rabbit, sheep or duck to life. Try putting a platypus directly in a pond.
 
-Tap a creation and then its new spot to move it. **Remove** lets you take one away. **Done** resumes the morning. Adam and Eve can eat fruit from planted trees and seek out new animals. Created animals wander from the spot where you placed them, returning there each morning. The browser saves your creations locally when storage is available.
+Choose **Done** to resume play. Once you’ve made something, **Edit** appears next to **Create**. In Edit, tap a marked creation, then choose **Move** and tap its new spot, or choose **Remove** and confirm. **Cancel** backs out of either action. Adam and Eve can eat fruit from planted trees and seek out new animals. Created animals wander from the spot where you placed them, returning there each morning. The browser saves your creations locally when storage is available.
 
 There’s an extra set of objects hidden in the sky.
 

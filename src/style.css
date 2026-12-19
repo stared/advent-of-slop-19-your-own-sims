@@ -253,6 +253,7 @@ label:last-of-type meter::-webkit-meter-optimum-value {
   cursor: crosshair;
 }
 .moving {
+  pointer-events: none;
   opacity: 0.42;
 }
 #build {
@@ -323,7 +324,7 @@ label:last-of-type meter::-webkit-meter-optimum-value {
     transform: translateY(-8px) rotate(13deg);
   }
 }
-#build:has(#tools[hidden]) {
+#build:has(#modes:not([hidden])) {
   left: 15px;
   transform: none;
 }
@@ -343,7 +344,7 @@ label:last-of-type meter::-webkit-meter-optimum-value {
 .palette[hidden] {
   display: none;
 }
-.building #sun {
+.building:not(.editing) #sun {
   pointer-events: visiblePainted;
   cursor: pointer;
 }
@@ -389,5 +390,68 @@ label:last-of-type meter::-webkit-meter-optimum-value {
   }
   #plants [data-tool='pom']::after {
     content: 'Pom';
+  }
+}
+
+#app:has(#edit:not([hidden])) :is(#hint, #home) {
+  left: 170px;
+}
+#editor:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: max-content;
+  max-width: 94vw;
+  box-sizing: border-box;
+  padding: 7px;
+  border: 2px solid;
+  border-radius: 9px;
+  background: white;
+}
+#selection {
+  padding: 0 6px;
+}
+#editor #move {
+  background: #ffec98;
+}
+#editor #remove {
+  background: #ffbbb1;
+}
+#editor #finish {
+  background: #b8eb88;
+}
+.mark {
+  display: none;
+}
+.editing .mark {
+  display: block;
+  stroke: #397429;
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+}
+.editing .chosen .mark {
+  stroke: black;
+  stroke-dasharray: none;
+  fill: #ffdd4155;
+}
+.editing:not(:has(.moving)) #land {
+  cursor: grab;
+}
+@media (max-width: 600px) {
+  #app:has(#edit:not([hidden])) #home {
+    left: 15px;
+  }
+  #editor {
+    font-size: 17px;
+  }
+  #editor button {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 370px) {
+  #app:has(#edit:not([hidden])) #find {
+    bottom: 56px;
   }
 }

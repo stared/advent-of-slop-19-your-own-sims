@@ -70,18 +70,26 @@ export function creator(
   const layer = $('creations');
   const controls = document.createElement('div');
   controls.id = 'build';
-  controls.innerHTML = `<button id="create">Create</button><div id="tools" hidden>
-  <div class="palette"><button data-set="plants">Plant</button><button data-set="animals">Animals</button><button data-tool="Move">Move</button><button data-tool="Remove">Remove</button><button id="done">Done</button></div>
+  controls.innerHTML = `<div id="modes"><button id="create">Create</button> <button id="edit" hidden>Edit</button></div>
+  <div id="tools" hidden>
+  <div class="palette"><button data-set="plants">Plant</button><button data-set="animals">Animals</button><button id="done">Done</button></div>
   <div class="palette" id="plants">${options(seeds)}</div>
   <div class="palette" id="animals" hidden>${options(species)}</div>
   <div class="palette" id="oddities" hidden>${options(kinds)}</div>
-  <div id="instruction" role="status"></div></div>`;
+  <div id="instruction" role="status"></div></div>
+  <div id="editor" hidden>
+    <span id="selection" role="status"></span>
+    <button id="move">Move</button><button id="remove">Remove</button>
+    <button id="finish">Done</button>
+  </div>`;
   $('app').append(controls);
   let w = 0,
     h = 0,
-    tool: Creation | 'Remove' | 'Move' = 'tree',
-    moving = '',
+    tool: Creation = 'tree',
+    selected = '',
     next = 0;
+  type Mode = 'play' | 'create' | 'edit' | 'move' | 'remove';
+  let mode: Mode = 'play';
   const pieces: Record<string, Piece> = {};
   try {
     const saved = localStorage.getItem(storage);
@@ -105,11 +113,12 @@ export function creator(
     return { x: p.x * w, y: p.y * h };
   }
   function draw() {
+    $('edit').hidden = Object.keys(pieces).length === 0;
     layer.innerHTML = Object.entries(pieces)
       .map(([id, p]) => {
         const { x, y } = position(id);
         const title = p.kind in uses ? uses[p.kind as Kind] : label(p.kind);
-        return `<g id="${id}" data-piece="${id}" transform="translate(${x} ${y})" filter="url(#ink)" role="button" aria-label="${title}" tabindex="0"><title>${title}</title><rect x="-55" y="-100" width="110" height="100" fill="transparent" stroke="none"/>${art(p.kind)}</g>`;
+        return `<g id="${id}" data-piece="${id}" transform="translate(${x} ${y})" filter="url(#ink)" role="button" aria-label="${title}" tabindex="0"><title>${title}</title><rect x="-55" y="-100" width="110" height="100" fill="transparent" stroke="none"/>${art(p.kind)}<ellipse class="mark" rx="${p.kind in animals ? 48 : 68}" ry="13" cy="3" pointer-events="none"/></g>`;
       })
       .join('');
     sync(pieces);
@@ -128,23 +137,17 @@ export function creator(
   page.append(ghost);
   function select(t: typeof tool) {
     ghost.style.display = 'none';
-    if (moving) $(moving)?.classList.remove('moving');
-    moving = '';
     tool = t;
     for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-tool]'))
       b.setAttribute('aria-pressed', String(b.dataset.tool === t));
     $('instruction').textContent =
-      t === 'Move'
-        ? 'Choose a creation to move'
-        : t === 'Remove'
-          ? 'Tap a creation to remove it'
-          : t in plants
-            ? 'Plant on open ground'
-            : t in animals
-              ? t === 'Platypus'
-                ? 'Dziobak · tap land or water'
-                : 'Tap to bring it to life'
-              : uses[t as Kind];
+      t in plants
+        ? 'Plant on open ground'
+        : t in animals
+          ? t === 'Platypus'
+            ? 'Dziobak · tap land or water'
+            : 'Tap to bring it to life'
+          : uses[t as Kind];
   }
   function show(set: string) {
     for (const id of ['plants', 'animals', 'oddities']) $(id).hidden = id !== set;
@@ -154,23 +157,67 @@ export function creator(
   }
   for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-set]'))
     b.onclick = () => show(b.dataset.set!);
-  function toggle(active: boolean) {
-    close();
-    $('tools').hidden = !active;
-    $('create').hidden = active;
-    $('app').classList.toggle('building', active);
-    show('plants');
+  function setMode(nextMode: Mode, id = '') {
+    if (mode === 'play') close();
+    mode = nextMode;
+    selected = id;
+    ghost.style.display = 'none';
+    $('app').classList.toggle('building', mode !== 'play');
+    $('app').classList.toggle('editing', mode !== 'play' && mode !== 'create');
+    $('modes').hidden = mode !== 'play';
+    $('tools').hidden = mode !== 'create';
+    $('editor').hidden = mode === 'play' || mode === 'create';
+    if (mode === 'create') show('plants');
+    for (const node of layer.querySelectorAll('[data-piece]')) {
+      node.classList.toggle('chosen', node.id === id);
+      node.classList.toggle('moving', mode === 'move' && node.id === id);
+    }
+    const name = id ? label(pieces[id]!.kind) : '';
+    $('selection').textContent =
+      mode === 'move'
+        ? 'Tap a new spot for ' + name
+        : mode === 'remove'
+          ? 'Remove ' + name + '?'
+          : name || 'Tap something you created';
+    $('move').hidden = !id || mode !== 'edit';
+    $('remove').hidden = !id || mode === 'move';
+    $('remove').textContent = mode === 'remove' ? 'Yes, remove' : 'Remove';
+    $('finish').textContent = mode === 'move' || mode === 'remove' ? 'Cancel' : 'Done';
   }
-  $('create').onclick = () => toggle(true);
-  $('done').onclick = () => toggle(false);
+  function finish() {
+    if (mode === 'move' || mode === 'remove') setMode('edit', selected);
+    else setMode('play');
+  }
+  function save() {
+    draw();
+    try {
+      localStorage.setItem(storage, JSON.stringify(pieces));
+    } catch {
+      $(mode === 'create' ? 'instruction' : 'selection').textContent = 'Changes last until reload';
+    }
+  }
+  $('create').onclick = () => setMode('create');
+  $('edit').onclick = () => setMode('edit');
+  $('done').onclick = $('finish').onclick = finish;
+  $('move').onclick = () => setMode('move', selected);
+  $('remove').onclick = () => {
+    if (mode !== 'remove') {
+      setMode('remove', selected);
+      return;
+    }
+    cancel(selected);
+    delete pieces[selected];
+    setMode(Object.keys(pieces).length ? 'edit' : 'play');
+    save();
+  };
   for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-tool]'))
-    b.onclick = () => select(b.dataset.tool as typeof tool);
+    b.onclick = () => select(b.dataset.tool as Creation);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('tools').hidden) toggle(false);
+    if (e.key === 'Escape' && mode !== 'play') finish();
   });
   function placement(e: MouseEvent) {
     const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(page.getScreenCTM()!.inverse());
-    const kind = tool === 'Move' || tool === 'Remove' ? pieces[moving]!.kind : tool;
+    const kind = mode === 'move' ? pieces[selected]!.kind : tool;
     const radius = (k: Creation) =>
       k in animals
         ? 36
@@ -199,7 +246,8 @@ export function creator(
       return Math.abs(x - px) < radius(kind) + r && y > py - h && y - height(kind) < py;
     }
     const blocked = Object.entries(pieces).some(
-      ([id, p]) => id !== moving && overlaps(position(id).x, position(id).y, radius(p.kind), height(p.kind)),
+      ([id, p]) =>
+        id !== selected && overlaps(position(id).x, position(id).y, radius(p.kind), height(p.kind)),
     );
     const landmark = ['gate', 'computer', 'god', 'bed0', 'bed1', 'bed2'].some((id) => {
       const node = $(id) as unknown as SVGGElement;
@@ -220,13 +268,7 @@ export function creator(
     return { x, y, kind, valid };
   }
   page.addEventListener('pointermove', (e) => {
-    if (
-      $('tools').hidden ||
-      e.pointerType === 'touch' ||
-      tool === 'Remove' ||
-      (tool === 'Move' && !moving) ||
-      e.buttons
-    ) {
+    if ((mode !== 'create' && mode !== 'move') || e.pointerType === 'touch' || e.buttons) {
       ghost.style.display = 'none';
       return;
     }
@@ -244,51 +286,36 @@ export function creator(
   page.addEventListener(
     'click',
     (e) => {
-      if ($('tools').hidden) return;
+      if (mode === 'play') return;
       e.stopPropagation();
-      if ((e.target as Element).closest('#sun')) {
+      const target = e.target as Element;
+      const hit = target.closest<SVGGElement>('[data-piece]');
+      if (mode === 'edit' || mode === 'remove') {
+        setMode('edit', hit?.id);
+        return;
+      }
+      if (mode === 'create' && target.closest('#sun')) {
         show('oddities');
         return;
       }
-      const hit = (e.target as Element).closest<SVGGElement>('[data-piece]');
-      let growing = '';
-      if (hit) {
-        select(tool);
-        if (tool === 'Remove') {
-          cancel(hit.id);
-          delete pieces[hit.id];
-        } else {
-          select('Move');
-          moving = hit.id;
-          hit.classList.add('moving');
-          $('instruction').textContent = 'Tap its new spot';
-          return;
-        }
-      } else {
-        if (tool === 'Remove' || (tool === 'Move' && !moving)) return;
-        const { x, y, kind, valid } = placement(e);
-        if (!valid) {
-          $('instruction').textContent = 'Too close. Try a clear spot.';
-          return;
-        }
-        if (moving) cancel(moving);
-        const id = moving || 'item' + ++next;
-        pieces[id] = { kind, x: x / w, y: y / h };
-        if (!moving && kind in plants) growing = id;
+      const { x, y, kind, valid } = placement(e);
+      if (!valid) {
+        $(mode === 'create' ? 'instruction' : 'selection').textContent = 'Too close. Try a clear spot.';
+        return;
       }
-      draw();
-      if (growing)
-        $(growing)
+      const moving = mode === 'move';
+      const id = moving ? selected : 'item' + ++next;
+      if (moving) cancel(id);
+      pieces[id] = { kind, x: x / w, y: y / h };
+      if (moving) setMode('edit');
+      else select(tool);
+      save();
+      if (!moving && kind in plants)
+        $(id)
           .querySelector('use')!
           .animate([{ transform: 'scale(.06)' }, { transform: 'scale(.72)' }, { transform: 'scale(.68)' }], {
             duration: 850,
           });
-      select(tool);
-      try {
-        localStorage.setItem(storage, JSON.stringify(pieces));
-      } catch {
-        $('instruction').textContent = 'Changes last until reload';
-      }
     },
     true,
   );
@@ -297,12 +324,12 @@ export function creator(
       w = width;
       h = height;
       draw();
+      if (selected) setMode(mode, selected);
     },
     position,
     nearest(kind: Kind, a: Point) {
       let best = '',
         distance = 440;
-      sync(pieces);
       for (const [id, p] of Object.entries(pieces)) {
         if (p.kind !== kind) continue;
         const point = position(id);
@@ -315,7 +342,7 @@ export function creator(
       return best;
     },
     get active() {
-      return !$('tools').hidden;
+      return mode !== 'play';
     },
   };
 }
