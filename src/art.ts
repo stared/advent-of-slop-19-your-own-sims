@@ -97,15 +97,8 @@ const tree =
 const laptop =
   p('M0 0H100L105 70H6Z', '#abaeb2') +
   p('M7 6H93L98 64H12Z', '#fffdf1') +
-  p('M12 52Q57 42 97 51L98 64H12Z', '#9ace60') +
   p('M6 70H105L127 86H18Z', '#ced1d2') +
-  p('M25 75H96M32 79H103') +
-  [0, 1]
-    .map(
-      (i) =>
-        `<g id="mini${i}" stroke-width="1.7">${dot(0, -17, 5, 'white')}${p('M0-12V-5L-4 0M0-5L4 0M-5-7L0-11L5-7')}${p('M0-34L3-29L0-24L-3-29Z', '#8dff30')}</g>`,
-    )
-    .join('');
+  p('M25 75H96M32 79H103');
 const flower = (color: string) =>
   Array.from({ length: 6 }, (_, i) => g(0, 0, 1, dot(0, -14, 10, color), i * 60)).join('') +
   dot(0, 0, 9, '#ffcb42');
@@ -122,7 +115,7 @@ const gate =
   dot(13, -67, 6, '#ffce58') +
   '</g>' +
   colors
-    .map((c, i) => g((i - 1) * 53, i === 1 ? -192 : -176, 0.87, `<g id="seal${i}">${flower(c)}</g>`))
+    .map((c, i) => g((i - 1) * 53, i === 1 ? -195 : -176, 0.53, `<g id="seal${i}">${flower(c)}</g>`))
     .join('');
 const pool =
   p('M-138 0C-130-51-51-36-24-54C23-85 147-45 135-3C130 16 73 18 58 38C33 70-153 53-138 0Z', '#a0e3ff') +
@@ -143,7 +136,7 @@ export const scenery = `
 <g id="gate">${gate}</g>
 <g id="tree">${g(0, 0, 0.94, tree)}</g>
 <g id="god">${g(0, -210, 0.86, snake + `<g class="mane">${g(0, 0, 1, lion(), -9)}</g>`)}</g>
-<g id="computer">${g(-55, -81, 1, laptop, -4)}</g>
+<g id="computer">${g(-80, -109, 1.35, laptop, -4)}</g>
 <g id="pond">${pool}</g>
 ${colors
   .map(
@@ -177,6 +170,35 @@ const crown = p(
   'M-55-93C-132-80-125-170-88-177Q-108-220-49-220C-39-269 39-262 48-217Q106-220 96-161C133-93 72-77 39-95Q6-67-11-98Q-25-81-55-93Z',
   '#68af50',
 );
+const pear =
+  p('M-3-31C-18-33-8-16-23 0C-42 33 32 40 22 3Q10-13 9-24Q6-32-3-31Z', '#dbdf4b') +
+  p('M1-30Q-3-40 8-46M-14 3l-2 6');
+const fig = p('M0-29Q-4-15-17-7C-41 22 27 33 19-1Q6-14 0-29Z', '#995298') + p('M-4-23L3-33M-9-3Q-14 4-9 10');
+export const orchardDefs = [
+  ['fig', fig, '#459346'],
+  ['pear', pear, '#89b936'],
+]
+  .map(
+    ([kind, fruit, color], i) =>
+      `<g id="plant-${kind}">${g(
+        0,
+        0,
+        i ? 1.06 : 0.86,
+        branch +
+          crown.replace('#68af50', color!) +
+          [
+            [-68, -142],
+            [-19, -210],
+            [67, -164],
+            [22, -124],
+            [-23, -149],
+            [36, -196],
+          ]
+            .map(([x, y], j) => g(x!, y!, j % 2 ? 0.63 : 0.74, fruit!, j * 11 - 29))
+            .join(''),
+      )}</g>`,
+  )
+  .join('');
 const trellis =
   p('M-78 0L-84-135H-68L-62 0ZM77 0L85-135H68L62 0Z', '#c78d59') +
   p('M-113-106H113V-122H-113Z', '#c78d59') +
@@ -214,3 +236,70 @@ export const animals = [bunny, sheep, duck].map(
 export const sun =
   dot(0, 0, 23, '#ffd44e') +
   Array.from({ length: 12 }, (_, i) => g(0, 0, 1, p('M0-30l1-9'), 30 * i)).join('');
+
+// Outlying groves repeat the garden's familiar plants in different arrangements.
+const cypress =
+  p('M-10 0L-6-94H7L12 0Z', '#946037') +
+  p('M1-262Q-30-213-51-111Q-62-49-2-50Q54-43 50-106Q33-208 1-262Z', '#4aab4d') +
+  p('M-24-135l12 14m16-60 12-15m-4 107 11-9');
+const stone = p('M-38 0Q-32-37-15-41L14-39Q37-20 38-1Z', '#d4d1cb') + p('M-23-20L-12-30');
+const lily = p('M0 0L-3-31M0-3L11-20M-2-3L-15-16') + g(-3, -34, 0.44, flower('white'));
+const reeds =
+  p('M0 0Q-6-60-23-70M1 0Q21-63 30-58M3 0L5-82') + p('M1-92l1 20q4 5 8-2l-1-18q-5-7-8 0', '#8c541e');
+export const zones = [
+  [-1, -1, 'gold', 'pear', 'gold', 'pond'],
+  [0, -1, 'pond', 'pom', 'vine', 'pond'],
+  [1, -1, 'pom', 'fig', 'tree', 'gold'],
+  [-1, 0, 'pear', 'tree', 'pond', 'gold'],
+  [1, 0, 'vine', 'pom', 'fig', 'vine'],
+  [-1, 1, 'pond', 'fig', 'pond', 'vine'],
+  [0, 1, 'gold', 'vine', 'pom', 'tree'],
+  [1, 1, 'pear', 'pond', 'gold', 'pond'],
+] as const;
+export function outskirts(w: number, h: number) {
+  const portrait = w < h;
+  const places: { id: string; kind: string; x: number; y: number }[] = [];
+  let art = '';
+  zones.forEach(([col, row, ...kinds], z) => {
+    const x = col * w,
+      y = row * h;
+    art += g(x, y, 1, landscape(w, h));
+    const positions = portrait
+      ? [
+          [0.25, 0.35],
+          [0.72, 0.38],
+          [0.25, 0.65],
+          [0.72, 0.84],
+        ]
+      : [
+          [0.18, 0.45],
+          [0.62, 0.39],
+          [0.4, 0.86],
+          [0.81, 0.78],
+        ];
+    kinds.forEach((kind, i) => {
+      const [fx, fy] = positions[(i + z) % 4]!;
+      const px = x + w * fx!,
+        py = y + h * fy!;
+      const id = 'out' + z + '_' + i;
+      places.push({ id, kind, x: px, y: py });
+      const scale = kind === 'pond' ? 1.1 : 0.76 + ((z + i) % 4) * 0.08;
+      art += g(px, py, scale, `<use id="${id}" href="#plant-${kind}"/>`);
+      if (kind === 'pond') art += g(px - 105, py + 34, 0.85, reeds) + g(px + 136, py + 27, 0.64, stone);
+    });
+    for (let i = 0; i < 6; i++) {
+      const px = x + (0.12 + ((i * 17 + z * 13) % 76) / 100) * w,
+        py = y + (0.16 + ((i * 41 + z * 9) % 80) / 100) * h;
+      const patch = (z + i) % 4 === 0 ? stone : lily;
+      if (places.some((site) => Math.abs(site.x - px) < 180 && py > site.y - 305 && py < site.y + 58))
+        continue;
+      art += g(px, py, 0.67, patch) + g(px + 27, py + 11, 0.49, patch);
+    }
+    for (let i = 0; i < 3; i++) {
+      const px = x + w * (portrait ? 0.62 : 0.35) + i * 60;
+      const py = y + h * (portrait ? 0.61 : 0.41) + Math.sin(z + i) * 18;
+      art += g(px, py, 0.7 + 0.18 * ((z + i) % 3), cypress);
+    }
+  });
+  return { art, places };
+}

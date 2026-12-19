@@ -2,14 +2,17 @@
 
 [Play Eden](https://stared.github.io/advent-of-slop-19-your-own-sims/) · Day 19 of [Advent of AI Slop](https://advent-of-slop.quesma.com/)
 
-Watch Adam and Eve look after themselves. Click either person to see their needs, talk, nap or give them free will. Click a tree, animal, flower or empty spot to direct the person with the green diamond. The laptop restarts the morning. The garden forgets. The people remember.
+Watch Adam and Eve look after themselves in a garden that repeats every 90 seconds. Click either person to see their needs, talk, nap or give them free will. Click a tree, animal, flower or empty spot to direct the person with the green diamond.
+
+Drag or use the arrow keys to explore nine gardens at a fixed scale. Press Home or tap Garden to return. If someone wanders out of sight, tap their name to find them. The Demiurge’s laptop mirrors the current view of the garden. Click it to repeat the morning.
 
 ## A few experiments
 
-- Leave them alone. Adam starts hungry and prefers red apples. Eve wants to play with the rabbit. Both choose again after five idle seconds. They refuse ordinary errands when exhausted or starving.
-- Wake a sleeper or interrupt breakfast. Watch the Demiurge’s face. Try chatting with someone who needs a nap.
-- Water all three flowers and click the gate before they wilt. Red apples boost speed, golden apples supply two drops, pomegranates refresh blooms and grapes attract animals.
-- Eat golden apples or pomegranates and talk about what happened. When both reach 75 gnosis, they see through the gate. A full morning lasts 90 seconds. Resetting after at least 15 seconds also increases gnosis.
+- Leave them alone. Adam starts hungry and Eve wants to play with the rabbit. They choose again after five idle seconds. A spare red apple can feed a hungry companion during a chat or become a gift for the Demiurge.
+- Interrupt a meal or wake a sleeper. Try it with a witness, then with the other person far away. They might believe each other when they talk. Check each person's memory under their stats.
+- Try the fruit. Red apples boost speed, golden apples supply two drops of water, pomegranates refresh flowers and grapes call animals. Pears restore energy. Figs help you remember.
+- After a reset, go north. The pale figures retrace the previous morning in the central garden. Try catching up with one. Only the last morning is kept, and reloading the page starts a fresh game.
+- Water all three flowers before they wilt or get either person to 75 gnosis. Click the open gate. Each person decides whether to leave, wait, eat, sleep or stay with the Demiurge. Try again after a conversation or an interrupted nap.
 
 | Initial stat | Adam | Eve | What it changes |
 |---|---:|---:|---|
@@ -17,7 +20,7 @@ Watch Adam and Eve look after themselves. Click either person to see their needs
 | Energy | 81 | 69 | Low energy slows movement and prompts sleep |
 | Company | 45 | 58 | Loneliness prompts conversation |
 | Fun | 70 | 36 | Boredom prompts play |
-| Affection | 64 | 55 | Each person's opinion of the other affects conversation and help with watering |
+| Affection | 64 | 55 | Each person's opinion of the other affects trust, help with watering and waiting for a friend |
 | Gnosis | 5 | 18 | Awareness spreads through conversation and opens another escape route |
 
 Run locally with `pnpm install` and `pnpm dev`. Use `pnpm build` for the static site. Run `node --test test/life.test.mjs` with Node 24+ for the decision scenarios.

@@ -1,15 +1,48 @@
-import { change, choose, createLife, eat, live, talk, urgent } from './life';
+import {
+  interrupt,
+  atGate,
+  wantsGift,
+  give,
+  change,
+  choose,
+  createLife,
+  eat,
+  live,
+  talk,
+  urgent,
+} from './life';
 import { inspect } from './inspect';
 import '@fontsource/patrick-hand/latin-400.css';
 import './style.css';
-import { scenery, orchard, landscape, human, water, animals, sun, snack } from './art';
+import { camera } from './camera';
+import {
+  orchardDefs,
+  zones,
+  outskirts,
+  scenery,
+  orchard,
+  landscape,
+  human,
+  water,
+  animals,
+  sun,
+  snack,
+} from './art';
 
 const $ = (id: string) => document.getElementById(id)!;
 const cast = ['Adam', 'Eve'];
-const pets = ['Rabbit', 'Sheep', 'Duck'];
+const species = ['Rabbit', 'Sheep', 'Duck'];
+const pets = [...species, ...zones.map((_, i) => species[i % 3] + String(i))];
+const speciesOf = (name: string) => name.replace(/\d+$/, '');
+const echoes = ['echo0', 'echo1'];
 const plots = ['bed0', 'bed1', 'bed2'];
-const foods = ['tree', 'gold', 'pom', 'vine'];
+const homeFoods = ['tree', 'gold', 'pom', 'vine'];
 const names: Record<string, string> = {
+  echo0: 'Follow yesterday’s Adam',
+  echo1: 'Follow yesterday’s Eve',
+  fig: 'Figs · remember yesterday',
+  pear: 'Pears · restore energy',
+  gift: 'Bring him an apple',
   nap: 'Nap',
   talk: 'Talk',
   Rabbit: 'Pet the rabbit',
@@ -28,27 +61,41 @@ const names: Record<string, string> = {
   bed1: 'Water the purple flower',
   bed2: 'Water the yellow flower',
 };
+for (const id of pets) names[id] = names[speciesOf(id)]!;
 $('app').innerHTML =
   `<svg id="page" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-label="Eden">
-<defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence baseFrequency=".043" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.1"/></filter></defs>
-<rect id="land" width="100%" height="100%" fill="white" stroke="none"/>
+<defs>${orchardDefs}<filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence baseFrequency=".043" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.1"/></filter></defs>
+<g id="world">
+<rect id="land" x="-5000" y="-5000" width="10000" height="10000" fill="white" stroke="none"/>
+<g id="groves"></g>
 <g id="grass" pointer-events="none" stroke-width="2"/>
 <g id="sun">${sun}</g>
 <g id="objects" filter="url(#ink)">${scenery}${orchard}</g>
-<g id="actors" filter="url(#ink)">${pets.map((name, i) => `<g id="${name}">${animals[i]}</g>`).join('')}
+</g><g id="display" pointer-events="none" aria-hidden="true">
+<g transform="translate(-80 -109) rotate(-4) scale(1.35) translate(7 6) skewX(5)">
+<rect width="86" height="58" stroke="none" fill="#222"/><svg id="screen" overflow="hidden"><use href="#world"/><use href="#foreground"/></svg></g></g>
+<g id="foreground"><g id="present" pointer-events="none">${snack}</g><g id="actors">${echoes.map((id, i) => `<g id="${id}" opacity=".57"><rect x="-40" y="-180" width="80" height="180" fill="transparent" stroke="none"/>${human(!!i)}</g>`).join('')}${pets.map((name, i) => `<g id="${name}" filter="url(#ink)">${animals[i % 3]}</g>`).join('')}
 ${cast
   .map(
     (
       name,
       i,
-    ) => `<g id="${name}"><rect fill="transparent" stroke="none" x="-46" y="-207" width="92" height="215"/>
+    ) => `<g id="${name}" filter="url(#ink)"><rect fill="transparent" stroke="none" x="-46" y="-207" width="92" height="215"/>
 <g class="diamond"><path stroke-width="2" fill="#96ff26" d="M0-208L10-190L0-173L-10-190Z"/><path stroke-width="1" fill="#49c631" d="M0-208L10-190L0-173L3-190Z"/><path stroke-width="1" d="M-10-190H10"/></g>
 <text class="sleep" x="-14" y="-143" stroke="none" fill="black" font-size="31">zz</text>${human(!!i)}<g id="hand${i}" transform="translate(30 -66)"></g></g>`,
   )
   .join('')}</g>
 <g id="target" stroke-dasharray="6 7" pointer-events="none"><ellipse rx="29" ry="10"/></g>
-<g id="speech" pointer-events="none"><path id="balloon" filter="url(#ink)" stroke-width="2.8" fill="white"/><text id="line" stroke="none" fill="black" font-family="Arial,sans-serif" text-anchor="middle" aria-live="polite"></text></g></svg>`;
+<g id="speech" pointer-events="none"><path id="balloon" filter="url(#ink)" stroke-width="2.8" fill="white"/><text id="line" stroke="none" fill="black" font-family="Arial,sans-serif" text-anchor="middle" aria-live="polite"></text></g></g>
+</svg><button id="home" hidden>↩ Garden</button><span id="hint">↔ Drag to explore</span><div id="find"><button hidden id="find0">Adam</button><button hidden id="find1">Eve</button></div>`;
+const view = camera();
+const nearby = new Map<string, string>();
+for (const kind of [...homeFoods, 'pond']) {
+  const plant = $(kind);
+  plant.innerHTML = '<g id="plant-' + kind + '">' + plant.innerHTML + '</g>';
+}
 
+const foods = [...homeFoods, 'fig', 'pear'];
 type Point = { x: number; y: number };
 type Spot = [number, number, number?];
 const phone = matchMedia('(max-aspect-ratio: 1/1)');
@@ -66,13 +113,51 @@ const people = cast.map((name, i) => ({
   y: 0,
   left: !!i,
   task: '',
+  location: '',
   drops: 0,
   boost: 0,
   idle: 0,
   point: { x: 0, y: 0 },
   free: false,
+  metEcho: false,
 }));
-const fauna = pets.map((name) => ({ name, x: 0, y: 0, left: false, goal: { x: 0, y: 0 }, wait: 0 }));
+const fauna = pets.map((name) => ({
+  name,
+  x: 0,
+  y: 0,
+  left: false,
+  lured: false,
+  goal: { x: 0, y: 0 },
+  wait: 0,
+}));
+// Samples are fractions of the home garden so rotation keeps yesterday aligned.
+type Pose = { x: number; y: number; left: boolean; sleep: boolean; hidden: boolean };
+let yesterday: Pose[][] = [];
+let today: Pose[][] = [];
+const doubles = echoes.map((name) => ({ name, x: 0, y: 0, hidden: true }));
+function replay() {
+  const frame = yesterday[Math.min(today.length, yesterday.length - 1)];
+  doubles.forEach((double, i) => {
+    const pose = frame?.[i];
+    const node = $(double.name);
+    double.hidden = !pose || pose.hidden;
+    node.style.display = double.hidden ? 'none' : '';
+    if (!pose || double.hidden) return;
+    double.x = pose.x * width;
+    double.y = (pose.y - 1) * height;
+    node.classList.toggle('napping', pose.sleep);
+    node.setAttribute('transform', `translate(${double.x} ${double.y}) scale(${pose.left ? -0.9 : 0.9} .9)`);
+  });
+  today.push(
+    people.map((a) => ({
+      x: a.x / width,
+      y: a.y / height,
+      left: a.left,
+      sleep: !!a.rest,
+      hidden: a.free || a.x < 0 || a.x > width || a.y < 0 || a.y > height,
+    })),
+  );
+}
 const blooms = [0, 0, 0];
 let day = 0,
   time = 0,
@@ -105,8 +190,8 @@ function layout() {
         bed2: [625, 905],
       }
     : {
-        tree: [178, 367],
-        gold: [406, 273, 0.81],
+        tree: [173, 367],
+        gold: [426, 264, 0.77],
         pom: [894, 283, 0.86],
         vine: [1164, 606],
         pond: [171, 630],
@@ -117,9 +202,20 @@ function layout() {
         bed1: [673, 722],
         bed2: [921, 545],
       };
-  $('page').setAttribute('viewBox', `0 0 ${width} ${height}`);
+  view.layout(width, height);
+  const { art, places } = outskirts(width, height);
+  $('groves').innerHTML = art;
+  nearby.clear();
+  for (const { id, kind, x, y } of places) {
+    nearby.set(id, kind);
+    map[id] = [x, y];
+    interact(id, names[kind]!, () => order(kind, id));
+  }
+  move('display', ...map.computer!);
+  move('present', spot('computer').x + 81, spot('computer').y + 26, 1.35);
+
   $('grass').innerHTML = landscape(width, height);
-  for (const [id, coords] of Object.entries(map)) move(id, ...coords);
+  for (const [id, coords] of Object.entries(map)) if (!nearby.has(id)) move(id, ...coords);
   for (const a of [...people, ...fauna]) {
     a.x *= width / w;
     a.y *= height / h;
@@ -129,9 +225,13 @@ function layout() {
   }
 }
 layout();
-phone.onchange = layout;
+phone.onchange = () => {
+  layout();
+  if (time < 2) positionAnimals();
+};
 const panel = inspect(order);
-let sadUntil = 0,
+let joyUntil = 0,
+  sadUntil = 0,
   replyAt = 0,
   reply = '',
   bubbleWidth = 200;
@@ -151,11 +251,15 @@ function say(i: number, line: string, duration = 3) {
   bubbleWidth = ($('line') as unknown as SVGTextElement).getComputedTextLength() / 2 + 18;
 }
 function reset() {
+  if (today.length > 1) yesterday = today;
+  today = [];
   panel.close();
-  sadUntil = 0;
+  view.center();
+  sadUntil = joyUntil = replyAt = 0;
   for (const a of people) {
     if (day && time >= 15) change(a, 'Gnosis', a.trait === 'Curious' ? 20 : 14);
     a.autonomous = true;
+    a.offered = false;
     a.rest = 0;
   }
   time = 0;
@@ -168,22 +272,27 @@ function reset() {
       x: width / 2 + (i ? 1 : -1) * (phone.matches ? 91 : 123),
       y: phone.matches ? 613 : 520,
       task: '',
+      location: '',
       drops: 0,
       boost: 0,
       idle: 0,
       left: !!i,
+      apple: false,
+      metEcho: false,
       free: false,
     }),
   );
-  fauna.forEach((a, i) =>
-    Object.assign(a, {
-      ...spot(['tree', 'vine', 'pond'][i]!),
-      wait: 0,
-      goal: spot(['tree', 'vine', 'pond'][i]!),
-    }),
-  );
+  positionAnimals();
   day++;
   say(0, day === 1 ? 'Eve, why is there a gate?' : remember || 'Morning, Eve. Again.', 5);
+}
+function positionAnimals() {
+  fauna.forEach((a, i) => {
+    const key = ['tree', 'vine', 'pond'][i] ?? 'out' + (i - 3) + '_0';
+    const origin = spot(key);
+    if (nearby.get(key) === 'pond' && speciesOf(a.name) !== 'Duck') origin.y += 86;
+    Object.assign(a, origin, { wait: 0, goal: origin, left: false, lured: false });
+  });
 }
 function interact(id: string, name: string, fn: () => void) {
   const node = $(id);
@@ -193,6 +302,17 @@ function interact(id: string, name: string, fn: () => void) {
   const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
   title.textContent = name;
   node.prepend(title);
+  node.onfocus = () => {
+    if (!node.matches(':focus-visible')) return;
+    const rect = node.getBoundingClientRect();
+    if (rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight) {
+      const page = document.querySelector<SVGSVGElement>('#page')!;
+      const point = new DOMPoint(rect.x + rect.width / 2, rect.y + rect.height / 2).matrixTransform(
+        page.getScreenCTM()!.inverse(),
+      );
+      view.focus(point);
+    }
+  };
   node.onclick = fn;
   node.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -201,79 +321,111 @@ function interact(id: string, name: string, fn: () => void) {
     }
   };
 }
-function order(id: string) {
+function order(id: string, location = id) {
   panel.close();
   if (won) return;
   const a = people[selected]!;
   if (id === 'auto') {
-    if (a.task === 'gate') people.forEach((b) => (b.task = ''));
-    if (a.rest) return;
+    if (a.rest || (a.task && a.autonomous)) return;
+    a.location = '';
     a.task = '';
     a.idle = 6;
     a.autonomous = true;
     say(selected, 'My turn.');
     return;
   }
-  if (a.task === 'gate') people.forEach((b) => (b.task = ''));
-  if (id === 'gate' && !openGate()) {
-    say(
-      selected,
-      people.some((b) => b.needs.Gnosis >= 35)
-        ? 'We each need 75 gnosis.'
-        : 'Water all three flowers at once.',
-    );
-    return;
-  }
+  if (id === 'talk' && people[1 - selected]!.free) return;
   if (id === 'gate') {
-    const tired = people.findIndex((b) => urgent(b));
-    if (tired >= 0) {
-      const b = people[tired]!;
-      b.task = urgent(b);
-      b.autonomous = true;
-      say(tired, b.task === 'nap' ? 'I need to rest first.' : 'I can’t leave on an empty stomach.');
+    if (!openGate()) {
+      say(selected, 'Try the flowers. Or 75 gnosis.');
       return;
     }
+    const responses = people.map((b, i) => atGate(b, people[1 - i]!, people[1 - i]!.free));
+    let spoke = false;
+    for (const i of [selected, 1 - selected]) {
+      const b = people[i]!;
+      if (b.free) continue;
+      const result = responses[i]!;
+      if (result === 'leave') {
+        b.task = 'gate';
+        b.location = '';
+        b.autonomous = false;
+        b.idle = 0;
+      } else {
+        if (b.task === 'gate') b.task = '';
+        if (!b.rest && (result === 'eat' || result === 'sleep')) {
+          b.task = result === 'eat' ? b.food : 'nap';
+          b.location = '';
+          b.autonomous = true;
+          b.idle = 0;
+        }
+        if (spoke) continue;
+        b.memory = {
+          stay: 'I can’t leave him here alone.',
+          wait: 'I’ll wait for ' + cast[1 - i] + '.',
+          eat: 'I need breakfast first.',
+          sleep: 'Let me sleep first.',
+        }[result];
+        say(i, b.memory, 4);
+        spoke = true;
+      }
+    }
+    if (!spoke) say(selected, 'Come on!');
+    return;
   }
   const need = urgent(a);
   if (need && id !== need && !(need === a.food && foods.includes(id))) {
     say(selected, need === 'nap' ? 'I can’t keep my eyes open.' : 'I need to eat first.');
+    a.location = '';
     a.task = need;
     a.autonomous = true;
     return;
   }
   const woke = a.rest > 0;
-  const interrupted = woke || (foods.includes(a.task) && a.task !== id);
-  if (a.rest > 0 && id === 'nap') return;
+  const interrupted =
+    woke ||
+    a.task === 'gift' ||
+    (foods.includes(a.task) && (a.task !== id || (a.location && location !== a.location)));
+  if (woke && id === 'nap') return;
   if (interrupted) {
-    change(a, 'Gnosis', 9);
-    change(a, 'Fun', -12);
+    const other = people[1 - selected]!;
+    interrupt(
+      a,
+      other,
+      other.free ? Infinity : Math.hypot(a.x - other.x, a.y - other.y),
+      woke ? 'nap' : a.task === 'gift' ? 'gift' : 'food',
+    );
   }
+  a.location = location;
+  const gift = a.task === 'gift';
   a.rest = 0;
   a.autonomous = false;
 
   a.task = id;
   a.idle = 0;
-  if (id === 'gate')
-    for (const b of people) {
-      b.task = 'gate';
-      b.rest = 0;
-      b.autonomous = false;
-    }
   if (woke) blame(selected, 'You made sleep. Let me use it.', 'I thought you liked mornings.');
+  else if (gift) blame(selected, 'Fine. Keep your stupid garden.', 'Was that for me?');
   else if (interrupted) blame(selected, 'He invented hunger. Then this.', 'I put apples everywhere.');
   else if (plots.includes(id)) say(selected, a.drops ? 'I’ll water it.' : 'First, the pond.', 1.7);
-  else if (id === 'gate') say(selected, 'Come on!');
 }
-for (const id of [...plots, ...foods, 'pond', 'gate']) interact(id, names[id]!, () => order(id));
+for (const id of [...plots, ...homeFoods, 'pond', 'gate']) interact(id, names[id]!, () => order(id));
 cast.forEach((id, i) =>
   interact(id, id, () => {
-    if (won) return;
+    if (won || people[i]!.free) return;
     selected = i;
     const a = people[i]!;
-    panel.show(a.x < width / 2);
+    const frame = document.querySelector<SVGSVGElement>('#page')!.viewBox.baseVal;
+    panel.show(a.x < frame.x + frame.width / 2);
     if (a.needs.Gnosis >= 75) say(i, 'I can see the edge of the page.');
   }),
 );
+people.forEach((a, i) => {
+  $('find' + i).onclick = () => {
+    panel.close();
+    selected = i;
+    view.focus(a);
+  };
+});
 interact('god', names.god!, () =>
   say(
     2,
@@ -298,11 +450,11 @@ $('land').onclick = (e) => {
   );
   order('walk');
   Object.assign(people[selected]!, {
-    point: { x: clamp(p.x, 30, width - 30), y: clamp(p.y, 205, height - 15) },
+    point: { x: clamp(p.x, -width + 30, 2 * width - 30), y: clamp(p.y, -height + 205, 2 * height - 15) },
   });
 };
 function openGate() {
-  return blooms.every((v) => v > 0) || people.every((a) => a.needs.Gnosis >= 75);
+  return blooms.every((v) => v > 0) || people.some((a) => a.needs.Gnosis >= 75);
 }
 const dt = 0.05;
 function walk(a: Point & { name: string; left: boolean }, goal: Point, speed: number, scale: number) {
@@ -323,11 +475,22 @@ function walk(a: Point & { name: string; left: boolean }, goal: Point, speed: nu
   return d <= step;
 }
 function destination(id: string, i: number) {
-  const point = spot(id);
+  const person = people[i]!;
+  if (id === 'gift') return { x: spot('computer').x - 118, y: spot('computer').y + 79 };
+  let site = id;
+  if (nearby.get(person.location) === id) site = person.location;
+  else if (person.autonomous || person.task !== id) {
+    for (const [remote, kind] of nearby) {
+      if (kind !== id) continue;
+      const distance = (key: string) => Math.hypot(person.x - spot(key).x, person.y - spot(key).y);
+      if (distance(remote) < distance(site)) site = remote;
+    }
+  }
+  const point = spot(site);
   point.x = clamp(
     point.x + (i ? 1 : -1) * (id === 'gate' ? 34 : plots.includes(id) ? 103 : 64),
-    48,
-    width - 48,
+    -width + 48,
+    2 * width - 48,
   );
   point.y += id === 'pond' ? 18 : id === 'gate' ? 0 : 20;
   return point;
@@ -336,17 +499,41 @@ function decide(i: number) {
   const a = people[i]!;
   a.autonomous = true;
   a.idle = 0;
+  a.location = '';
   a.task = choose(a);
+  const other = people[1 - i]!;
+  if (a.task === 'talk' && other.free) a.task = a.pet;
+  if (
+    !a.task &&
+    a.apple &&
+    !other.free &&
+    !other.rest &&
+    other.needs.Fullness < 45 &&
+    a.needs.Affection >= 55
+  )
+    a.task = 'talk';
+  if (a.task === a.pet) {
+    const dist = (b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+    a.task = fauna.filter((b) => speciesOf(b.name) === a.pet).sort((b, c) => dist(b) - dist(c))[0]!.name;
+  }
+  if (!a.task && wantsGift(a) && !people.some((b) => b.keepsake || b.task === 'gift')) {
+    a.task = 'gift';
+    a.offered = true;
+  }
   if (!a.task) {
     const bed = plots.find((bed, k) => !blooms[k] && !people.some((other) => other.task === bed));
     if (bed && !openGate() && a.needs.Affection > 50 && blooms.some((v) => v > 0)) a.task = bed;
     else {
       a.task = 'walk';
-      a.point = { x: width * (i ? 0.65 : 0.35), y: height * (0.45 + Math.random() * 0.24) };
+      a.point = {
+        x: clamp(a.x + Math.random() * 400 - 200, -width + 50, width * 2 - 50),
+        y: clamp(a.y + Math.random() * 240 - 120, -height + 215, 2 * height - 30),
+      };
     }
   }
   if (time < until) return;
-  if (a.task === 'nap') say(i, 'I’ll just close my eyes.');
+  if (a.task === 'gift') say(i, 'Does he get a lunch break?');
+  else if (a.task === 'nap') say(i, 'I’ll just close my eyes.');
   else if (a.task === a.food)
     say(
       i,
@@ -382,6 +569,7 @@ function updatePerson(i: number) {
   }
   if (!a.task && (a.idle > 5 || urgent(a))) decide(i);
   if (a.task === 'nap') {
+    if (voice === i && !a.autonomous) until = 0;
     a.rest = 6;
     $(a.name).classList.remove('walking');
     if (i === selected) $('target').style.display = 'none';
@@ -390,9 +578,15 @@ function updatePerson(i: number) {
 
   const plot = plots.indexOf(a.task);
   const id = plot >= 0 && !a.drops ? 'pond' : a.task;
-  const peer = id === 'talk' ? other : fauna.find((p) => p.name === id);
+  const double = doubles.find((d) => d.name === id);
+  if (double?.hidden) {
+    a.task = '';
+    say(i, 'Where did I go?');
+    return;
+  }
+  const peer = id === 'talk' ? other : (double ?? fauna.find((p) => p.name === id));
   const goal = peer
-    ? { x: clamp(peer.x + (a.x < peer.x ? -74 : 74), 38, width - 38), y: peer.y }
+    ? { x: clamp(peer.x + (a.x < peer.x ? -74 : 74), -width + 38, 2 * width - 38), y: peer.y }
     : id === 'walk'
       ? a.point
       : id
@@ -409,7 +603,6 @@ function updatePerson(i: number) {
     i === selected ? 0.95 : 0.87,
   );
 
-  move('mini' + i, 17 + (a.x / width) * 64, 56);
   if (!id) {
     a.idle += dt;
     return;
@@ -428,7 +621,19 @@ function updatePerson(i: number) {
   }
   a.idle = 0;
   const repeat = foods.includes(id) && eat(a, id);
-  if (id === 'talk') {
+  if (double) {
+    a.memory = echoes[i] === id ? 'I caught up to yesterday.' : 'I saw two of ' + cast[1 - i] + '.';
+    if (!a.metEcho) {
+      change(a, 'Gnosis', 35);
+      a.metEcho = true;
+    }
+    say(i, a.memory, 4);
+  } else if (id === 'gift') {
+    give(a);
+    joyUntil = time + 8;
+    sadUntil = 0;
+    say(2, 'I didn’t make this one.', 4);
+  } else if (id === 'talk') {
     const result = talk(a, other);
     if (other.task === 'talk') {
       other.task = '';
@@ -437,14 +642,17 @@ function updatePerson(i: number) {
     a.left = a.x > other.x;
     other.left = !a.left;
     if (result === 'rejected') say(1 - i, 'Can this wait?');
+    else if (result === 'shared') say(1 - i, 'You remembered I was hungry.');
+    else if (result === 'heard')
+      say(a.memory.startsWith('Apparently') ? 1 - i : i, 'He moved my legs. I swear.');
     else if (result === 'remember') say(i, 'We had this talk yesterday.');
     else say(i, a.needs.Affection > 70 ? 'I’d pick you again.' : 'Do you ever dream of outside?');
   } else if (pets.includes(id)) {
-    change(a, 'Fun', a.pet === id ? 52 : 33);
+    change(a, 'Fun', a.pet === speciesOf(id) ? 52 : 33);
     change(a, 'Company', 11);
     const pet = fauna.find((p) => p.name === id)!;
     pet.wait = 3;
-    say(i, id === 'Duck' ? 'He made you waterproof.' : 'You’re real, right?');
+    say(i, speciesOf(id) === 'Duck' ? 'He made you waterproof.' : 'You’re real, right?');
   } else if (id === 'pond') {
     a.drops = Math.max(a.drops, 1);
     if (plot >= 0) return;
@@ -465,46 +673,63 @@ function updatePerson(i: number) {
       if (v) blooms[k] = 32;
     });
     say(i, blooms.some((v) => v) ? 'It keeps the flowers alive.' : 'I remember eating this tomorrow.');
+  } else if (id === 'pear') {
+    change(a, 'Energy', 36);
+    say(i, 'I can walk all day.');
+  } else if (id === 'fig') {
+    change(a, 'Gnosis', 20);
+    say(i, yesterday.length ? 'Yesterday is north of here.' : 'I remember doing this.');
   } else if (id === 'vine') {
     lure = time + 14;
-    fauna.forEach((pet, k) => {
-      pet.wait = 0;
-      pet.goal = { x: spot('vine').x + 70 * (k - 1), y: spot('vine').y + 56 };
-    });
+    const vine = spot(nearby.get(a.location) === 'vine' ? a.location : 'vine');
+    fauna
+      .filter((pet, k) => k < 3 || Math.hypot(pet.x - vine.x, pet.y - vine.y) < 650)
+      .forEach((pet, k) => {
+        pet.wait = 0;
+        pet.lured = true;
+        pet.goal = { x: vine.x + 70 * (k - 1), y: vine.y + 56 };
+      });
     say(i, 'They love grapes.');
   } else if (id === 'gate') {
     if (!openGate()) {
       say(i, 'It shut again.');
-      people.forEach((b) => (b.task = ''));
+      for (const b of people) if (b.task === 'gate') b.task = '';
       return;
     }
-    if (
-      !people.every(
-        (b, j) => b.task === 'gate' && Math.hypot(b.x - destination('gate', j).x, b.y - goal.y) < 1,
-      )
-    )
-      return;
-    won = true;
+    a.free = true;
     panel.close();
-    remember = 'You brought us back.';
-    say(2, 'Who will I make tomorrow for?', 1000);
-    for (const b of people) {
-      b.free = true;
-      $(b.name).style.visibility = 'hidden';
+    selected = 1 - i;
+    won = other.free;
+    replyAt = 0;
+    if (won) {
+      remember = 'You brought us back.';
+      say(2, 'Who will I make tomorrow for?', 1000);
+    } else if (other.task !== 'gate') {
+      if (other.task === 'talk') other.task = '';
+      other.memory = a.name + ' went through without me.';
+      change(other, 'Company', -25);
+      change(other, 'Gnosis', 12);
+      if (!other.rest) say(selected, other.memory, 4);
     }
     $('target').style.display = 'none';
   }
   if (repeat) blame(i, 'A whole universe. Same lunch.', 'You said it was your favorite.');
   a.task = '';
 }
-pets.forEach((name) => interact(name, names[name]!, () => order(name)));
+[...pets, ...echoes].forEach((name) => interact(name, names[name]!, () => order(name)));
 function tick() {
   if (!won) time += dt;
   if (replyAt && time >= replyAt) say(2, reply);
   $('god').classList.toggle('sad', won || time < sadUntil);
+  $('god').classList.toggle('joy', time < joyUntil);
+  $('present').style.display = people.some((a) => a.keepsake) ? '' : 'none';
   const focus = people[selected]!;
   const activity = focus.rest ? 'Sleeping' : focus.task ? names[focus.task]!.split(' · ')[0] : 'Idle';
-  panel.render(focus, activity + (focus.task && focus.autonomous ? ' · own choice' : ''));
+  panel.render(
+    focus,
+    activity + (focus.task && focus.autonomous ? ' · own choice' : ''),
+    people[1 - selected]!.free,
+  );
 
   if (time >= 90 && !won) {
     const adam = people[0]!;
@@ -519,28 +744,37 @@ function tick() {
             : 'Same sun. Same morning.';
     reset();
   }
+  if (!won) replay();
   move('sun', 44 + ((width - 88) * time) / 90, 44 - 15 * Math.sin((time / 90) * Math.PI), 0.78);
+  if (day > 1 && time >= 16 && time < 16 + dt && until < time) say(selected, 'I saw us up north.');
   if (time >= 75 && time < 75 + dt) say(2, 'Time to start again.', 4);
-  $('sun').style.color = time > 75 ? 'red' : 'black';
+  $('sun').style.stroke = time > 75 ? '#bf1717' : 'black';
   plots.forEach((_, i) => {
     if (!won) blooms[i] = Math.max(0, blooms[i]! - dt);
     const value = blooms[i]!;
     $('stem' + i).setAttribute('transform', `rotate(${-60 * (1 - Math.min(1, value / 9))})`);
     $('stem' + i).style.filter = $('seal' + i).style.filter = value ? '' : 'grayscale(1)';
   });
-  const revealed = people.every((a) => a.needs.Gnosis >= 75);
-  if (revealed && $('doors').style.display !== 'none' && !won) say(1, 'There was never a lock.', 4);
+  const revealed = people.some((a) => a.needs.Gnosis >= 75);
+  if (revealed && $('doors').style.display !== 'none' && !won)
+    say(
+      people.findIndex((a) => a.needs.Gnosis >= 75),
+      'There was never a lock.',
+      4,
+    );
   $('doors').style.display = openGate() ? 'none' : '';
   people.forEach((a, i) => {
     if (!won) updatePerson(i);
     const hand =
-      a.drops > 1
-        ? water + '<g transform="translate(20 6) scale(.8)">' + water + '</g>'
-        : a.drops
-          ? water
-          : time < a.boost
-            ? snack
-            : '';
+      a.task === 'gift' || (a.task === 'talk' && a.apple)
+        ? snack
+        : a.drops > 1
+          ? water + '<g transform="translate(20 6) scale(.8)">' + water + '</g>'
+          : a.drops
+            ? water
+            : a.apple
+              ? snack
+              : '';
     if ($('hand' + i).dataset.item !== hand) {
       $('hand' + i).innerHTML = hand;
       $('hand' + i).dataset.item = hand;
@@ -553,11 +787,19 @@ function tick() {
       walk(a, a, 0, 0.72);
       return;
     }
-    if (walk(a, a.goal, time < lure ? 121 : 31 + i * 6, 0.72)) {
+    if (time >= lure) a.lured = false;
+    if (walk(a, a.goal, a.lured ? 121 : 31 + (i % 3) * 6, 0.72)) {
       a.wait = 1 + Math.random() * 3;
-      const place = spot(
-        lure > time ? 'vine' : Math.random() < 0.35 ? 'pond' : foods[Math.floor(Math.random() * 4)]!,
-      );
+      if (a.lured) return;
+      const key =
+        i >= 3
+          ? 'out' + (i - 3) + '_' + Math.floor(Math.random() * 4)
+          : Math.random() < 0.35
+            ? 'pond'
+            : homeFoods[Math.floor(Math.random() * homeFoods.length)]!;
+      const place = spot(key);
+      if ((key === 'pond' || nearby.get(key) === 'pond') && speciesOf(a.name) !== 'Duck') place.y += 78;
+
       a.goal = { x: place.x + Math.random() * 116 - 58, y: place.y + Math.random() * 54 };
     }
   });
@@ -565,8 +807,37 @@ function tick() {
   const person = people[voice];
   const sx = person?.x ?? spot('god').x;
   const sy = person ? person.y - 239 : spot('god').y - 320;
-  const x = clamp(sx, bubbleWidth + 12, width - bubbleWidth - 12),
-    y = Math.max(voice === 2 ? 78 : 45, sy);
+  const frame = document.querySelector<SVGSVGElement>('#page')!.viewBox.baseVal;
+  people.forEach((a, i) => {
+    const button = $('find' + i);
+    const dx = a.x - frame.x,
+      dy = a.y - 95 - frame.y;
+    button.hidden = a.free || (dx >= 10 && dx <= frame.width - 10 && dy >= 10 && dy <= frame.height - 10);
+    if (!button.hidden)
+      button.textContent = (dx < 0 ? '← ' : dx > frame.width ? '→ ' : dy < 10 ? '↑ ' : '↓ ') + a.name;
+  });
+  const x = clamp(sx, frame.x + bubbleWidth + 12, frame.x + frame.width - bubbleWidth - 12),
+    y = clamp(
+      sy,
+      frame.y +
+        Math.max(
+          voice === 2 ? 82 : 55,
+          sx + bubbleWidth > frame.x + frame.width * (1 - 340 / window.innerWidth)
+            ? 34 + (32 * frame.width) / window.innerWidth
+            : 0,
+        ),
+      frame.y + frame.height - 44,
+    );
+  if (
+    person?.free ||
+    sx < frame.x ||
+    sx > frame.x + frame.width ||
+    sy + 100 < frame.y ||
+    sy > frame.y + frame.height
+  )
+    $('speech').style.display = 'none';
+  $('hint').hidden = view.moved || time > 8 || day > 1;
+
   move('speech', x, y);
   const r = bubbleWidth;
   const tip = clamp(sx - x, -r + 6, r - 6);

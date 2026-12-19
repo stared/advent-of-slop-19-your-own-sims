@@ -10,7 +10,7 @@ main {
   place-items: center;
   overflow: hidden;
 }
-svg {
+#page {
   display: block;
   width: 100%;
   height: 100svh;
@@ -49,7 +49,7 @@ svg {
   }
 }
 #land {
-  cursor: crosshair;
+  cursor: grab;
 }
 .walking .feet {
   animation: walk 0.3s alternate infinite;
@@ -177,5 +177,64 @@ label:last-of-type meter::-webkit-meter-optimum-value {
   display: none;
 }
 .aware .third {
+  display: block;
+}
+#page {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+}
+#hint,
+#home {
+  position: fixed;
+  left: 15px;
+  bottom: 10px;
+  font:
+    20px 'Patrick Hand',
+    sans-serif;
+  transform: rotate(-2deg);
+  padding: 3px 9px;
+  background: white;
+}
+#hint {
+  pointer-events: none;
+  color: #555;
+}
+#home {
+  border: 2px solid;
+  border-radius: 12% 9% 12% 7% / 8% 12% 8% 13%;
+}
+#groves {
+  pointer-events: none;
+}
+#groves use {
+  pointer-events: visiblePainted;
+}
+#display * {
+  pointer-events: none;
+}
+#memory {
+  font-size: 0.94em;
+  margin-top: 6px;
+  color: #624038;
+}
+#find {
+  display: flex;
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  gap: 7px;
+}
+#find button {
+  font-size: 19px;
+  border: 2px solid;
+  border-radius: 14% 9%;
+  padding: 4px 10px;
+}
+#god.joy .tear {
   display: block;
 }
