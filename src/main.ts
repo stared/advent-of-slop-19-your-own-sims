@@ -14,7 +14,7 @@ import {
 import { inspect } from './inspect';
 import '@fontsource/patrick-hand/latin-400.css';
 import './style.css';
-import { furnish, uses, type Kind } from './furniture';
+import { creator, uses, type Kind } from './create';
 import { camera } from './camera';
 import {
   orchardDefs,
@@ -32,12 +32,26 @@ import {
 
 const $ = (id: string) => document.getElementById(id)!;
 const cast = ['Adam', 'Eve'];
-const species = ['Rabbit', 'Sheep', 'Duck'];
-const pets = [...species, ...zones.map((_, i) => species[i % 3] + String(i))];
-const speciesOf = (name: string) => name.replace(/\d+$/, '');
+const species: (keyof typeof animals)[] = [
+  'Rabbit',
+  'Sheep',
+  'Duck',
+  'Snail',
+  'Frog',
+  'Rabbit',
+  'Duck',
+  'Platypus',
+  'Frog',
+  'Snail',
+  'Sheep',
+];
+const pets = species.map((kind, i) => (i < 3 ? kind : kind + i));
+const swims = (name: string) => ['Duck', 'Frog', 'Platypus'].includes(speciesOf(name));
+const createdSpecies = new Map<string, string>();
+const speciesOf = (name: string) => createdSpecies.get(name) ?? name.replace(/\d+$/, '');
 const echoes = ['echo0', 'echo1'];
 const plots = ['bed0', 'bed1', 'bed2'];
-const homeFoods = ['tree', 'gold', 'pom', 'vine'];
+const homeFoods = ['tree', 'gold', 'pom', 'vine', 'banana'];
 const names: Record<string, string> = {
   ...uses,
   echo0: 'Follow yesterday’s Adam',
@@ -47,6 +61,10 @@ const names: Record<string, string> = {
   gift: 'Bring him an apple',
   nap: 'Nap',
   talk: 'Talk',
+  banana: 'Bananas · cheer up',
+  Platypus: 'Pet the platypus',
+  Frog: 'Play with the frog',
+  Snail: 'Watch the snail',
   Rabbit: 'Pet the rabbit',
   Sheep: 'Pet the sheep',
   Duck: 'Play with the duck',
@@ -71,12 +89,11 @@ $('app').innerHTML =
 <rect id="land" x="-5000" y="-5000" width="10000" height="10000" fill="white" stroke="none"/>
 <g id="groves"></g>
 <g id="grass" pointer-events="none" stroke-width="2"/>
-<g id="sun">${sun}</g>
-<g id="objects" filter="url(#ink)">${scenery}${orchard}</g><g id="furniture"></g>
+<g id="objects" filter="url(#ink)">${scenery}${orchard}</g><g id="creations"></g><g id="sun">${sun}</g>
 </g><g id="display" pointer-events="none" aria-hidden="true">
 <g transform="translate(-80 -109) rotate(-4) scale(1.35) translate(7 6) skewX(5)">
 <rect width="86" height="58" stroke="none" fill="#222"/><svg id="screen" overflow="hidden"><use href="#world"/><use href="#foreground"/></svg></g></g>
-<g id="foreground"><g id="present" pointer-events="none">${snack}</g><g id="actors">${echoes.map((id, i) => `<g id="${id}" opacity=".57"><rect x="-40" y="-180" width="80" height="180" fill="transparent" stroke="none"/>${human(!!i)}</g>`).join('')}${pets.map((name, i) => `<g id="${name}" filter="url(#ink)">${animals[i % 3]}</g>`).join('')}
+<g id="foreground"><g id="present" pointer-events="none">${snack}</g><g id="actors">${echoes.map((id, i) => `<g id="${id}" opacity=".57"><rect x="-40" y="-180" width="80" height="180" fill="transparent" stroke="none"/>${human(!!i)}</g>`).join('')}${pets.map((name, i) => `<g id="${name}" filter="url(#ink)">${animals[species[i]!]!}</g>`).join('')}
 ${cast
   .map(
     (
@@ -124,7 +141,7 @@ const people = cast.map((name, i) => ({
   free: false,
   metEcho: false,
 }));
-const fauna = pets.map((name) => ({
+const animal = (name: string) => ({
   name,
   x: 0,
   y: 0,
@@ -132,7 +149,8 @@ const fauna = pets.map((name) => ({
   lured: false,
   goal: { x: 0, y: 0 },
   wait: 0,
-}));
+});
+const fauna = pets.map(animal);
 // Samples are fractions of the home garden so rotation keeps yesterday aligned.
 type Pose = { x: number; y: number; left: boolean; sleep: boolean; hidden: boolean };
 let yesterday: Pose[][] = [];
@@ -173,12 +191,37 @@ let day = 0,
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max));
 const move = (id: string, x: number, y: number, scale = 1) =>
   $(id).setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
-const furniture = furnish(
+const garden = creator(
   () => panel.close(),
   order,
+  (pieces) => {
+    for (const id of nearby.keys())
+      if (id.startsWith('item')) {
+        nearby.delete(id);
+        delete map[id];
+      }
+    const existing = new Map(fauna.splice(pets.length).map((a) => [a.name, a]));
+    createdSpecies.clear();
+    for (const [id, p] of Object.entries(pieces)) {
+      if (p.kind in animals) {
+        createdSpecies.set(id, p.kind);
+        names[id] = names[p.kind]!;
+        const origin = garden.position(id);
+        const a = existing.get(id) ?? { ...animal(id), ...origin, goal: origin };
+        fauna.push(a);
+        move(id, a.x, a.y, 0.85);
+      } else if (foods.includes(p.kind)) {
+        nearby.set(id, p.kind);
+        map[id] = [p.x * width, p.y * height];
+      }
+    }
+  },
   (id) => {
+    const index = fauna.findIndex((a) => a.name === id);
+    if (index >= pets.length) fauna.splice(index, 1);
+    delete names[id];
     for (const a of people)
-      if (a.location === id) {
+      if (a.location === id || a.task === id) {
         a.task = '';
         a.location = '';
         a.rest = 0;
@@ -192,6 +235,7 @@ function layout() {
   height = phone.matches ? 1250 : 780;
   map = phone.matches
     ? {
+        banana: [624, 392, 0.78],
         tree: [128, 349, 0.76],
         gold: [107, 680, 1],
         pom: [658, 695, 0.85],
@@ -205,6 +249,7 @@ function layout() {
         bed2: [625, 905],
       }
     : {
+        banana: [1137, 340, 0.94],
         tree: [173, 367],
         gold: [426, 264, 0.77],
         pom: [894, 283, 0.86],
@@ -218,7 +263,6 @@ function layout() {
         bed2: [921, 545],
       };
   view.layout(width, height);
-  furniture.layout(width, height);
   const { art, places } = outskirts(width, height);
   $('groves').innerHTML = art;
   nearby.clear();
@@ -227,6 +271,7 @@ function layout() {
     map[id] = [x, y];
     interact(id, names[kind]!, () => order(kind, id));
   }
+  garden.layout(width, height);
   move('display', ...map.computer!);
   move('present', spot('computer').x + 81, spot('computer').y + 26, 1.35);
 
@@ -306,8 +351,8 @@ function reset() {
 function positionAnimals() {
   fauna.forEach((a, i) => {
     const key = ['tree', 'vine', 'pond'][i] ?? 'out' + (i - 3) + '_0';
-    const origin = spot(key);
-    if (nearby.get(key) === 'pond' && speciesOf(a.name) !== 'Duck') origin.y += 86;
+    const origin = createdSpecies.has(a.name) ? garden.position(a.name) : spot(key);
+    if (nearby.get(key) === 'pond' && !swims(a.name)) origin.y += 86;
     Object.assign(a, origin, { wait: 0, goal: origin, left: false, lured: false });
   });
 }
@@ -494,7 +539,7 @@ function walk(a: Point & { name: string; left: boolean }, goal: Point, speed: nu
 function destination(id: string, i: number) {
   const person = people[i]!;
   if (id in uses) {
-    const p = furniture.position(person.location);
+    const p = garden.position(person.location);
     return { x: p.x + (i ? 1 : -1) * (id === 'Sofa' ? 40 : 89), y: p.y + (id === 'Sofa' ? 6 : 23) };
   }
   if (id === 'gift') return { x: spot('computer').x - 118, y: spot('computer').y + 79 };
@@ -535,11 +580,16 @@ function decide(i: number) {
     a.task = 'talk';
   const kind = a.task === 'nap' ? 'Sofa' : a.task === a.food ? 'Table' : a.task === a.pet ? 'Radio' : null;
   if (kind && !urgent(a)) {
-    const item = furniture.nearest(kind, a);
+    const item = garden.nearest(kind, a);
     if (item) {
       a.task = kind;
       a.location = item;
     }
+  }
+  // A new neighbor can be more interesting than a long trip to a favorite pet.
+  if (a.task === a.pet) {
+    const local = fauna.find((b) => createdSpecies.has(b.name) && Math.hypot(a.x - b.x, a.y - b.y) < 225);
+    if (local) a.task = local.name;
   }
   if (a.task === a.pet) {
     const dist = (b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -573,7 +623,8 @@ function decide(i: number) {
           : 'I could eat a whole tree.',
     );
   else if (a.task === 'talk') say(i, 'Can I tell you something?');
-  else if (pets.includes(a.task)) say(i, i ? 'Here, bunny.' : 'Where’s my duck?');
+  else if (pets.includes(a.task) || createdSpecies.has(a.task))
+    say(i, createdSpecies.has(a.task) ? 'Who made you?' : i ? 'Here, bunny.' : 'Where’s my duck?');
   else if (plots.includes(a.task)) say(i, 'I’ll help.');
 }
 function updatePerson(i: number) {
@@ -701,12 +752,20 @@ function updatePerson(i: number) {
       say(a.memory.startsWith('Apparently') ? 1 - i : i, 'He moved my legs. I swear.');
     else if (result === 'remember') say(i, 'We had this talk yesterday.');
     else say(i, a.needs.Affection > 70 ? 'I’d pick you again.' : 'Do you ever dream of outside?');
-  } else if (pets.includes(id)) {
+  } else if (pets.includes(id) || createdSpecies.has(id)) {
     change(a, 'Fun', a.pet === speciesOf(id) ? 52 : 33);
     change(a, 'Company', 11);
     const pet = fauna.find((p) => p.name === id)!;
     pet.wait = 3;
-    say(i, speciesOf(id) === 'Duck' ? 'He made you waterproof.' : 'You’re real, right?');
+    const kind = speciesOf(id);
+    if (kind === 'Platypus') change(a, 'Gnosis', 8);
+    const reaction: Record<string, string> = {
+      Duck: 'He made you waterproof.',
+      Platypus: 'He ran out of duck parts.',
+      Frog: 'You knew it would rain?',
+      Snail: 'Take your time. We have forever.',
+    };
+    say(i, reaction[kind] ?? 'You’re real, right?');
   } else if (id === 'pond') {
     a.drops = Math.max(a.drops, 1);
     if (plot >= 0) return;
@@ -727,6 +786,9 @@ function updatePerson(i: number) {
       if (v) blooms[k] = 32;
     });
     say(i, blooms.some((v) => v) ? 'It keeps the flowers alive.' : 'I remember eating this tomorrow.');
+  } else if (id === 'banana') {
+    change(a, 'Fun', 22);
+    say(i, 'It comes in its own wrapper.');
   } else if (id === 'pear') {
     change(a, 'Energy', 36);
     say(i, 'I can walk all day.');
@@ -772,7 +834,7 @@ function updatePerson(i: number) {
 }
 [...pets, ...echoes].forEach((name) => interact(name, names[name]!, () => order(name)));
 function tick() {
-  if (furniture.active) return;
+  if (garden.active) return;
   if (!won) time += dt;
   if (replyAt && time >= replyAt) say(2, reply);
   $('god').classList.toggle('sad', won || time < sadUntil);
@@ -837,24 +899,38 @@ function tick() {
     $(a.name).style.visibility = a.free ? 'hidden' : 'visible';
   });
   fauna.forEach((a, i) => {
+    const species = speciesOf(a.name);
+    const scale = createdSpecies.has(a.name) ? 0.85 : 0.72;
     if (a.wait > 0) {
       a.wait -= dt;
-      walk(a, a, 0, 0.72);
+      walk(a, a, 0, scale);
       return;
     }
     if (time >= lure) a.lured = false;
-    if (walk(a, a.goal, a.lured ? 121 : 31 + (i % 3) * 6, 0.72)) {
-      a.wait = 1 + Math.random() * 3;
-      if (a.lured) return;
+    const speed = species === 'Snail' ? 13 : species === 'Frog' ? 62 : 31 + (i % 3) * 6;
+    if (!walk(a, a.goal, a.lured ? 121 : speed, scale)) return;
+    a.wait = 1 + Math.random() * 3;
+    if (a.lured) return;
+    const aquatic = swims(a.name);
+    if (createdSpecies.has(a.name)) {
+      const nest = garden.position(a.name);
+      const ponds = ['pond', ...[...nearby].filter(([, kind]) => kind === 'pond').map(([key]) => key)];
+      const pool = ponds.map(spot).find((p) => Math.hypot(nest.x - p.x, nest.y - p.y) < 460);
+      const swim = aquatic && pool && Math.random() < 0.6;
+      const center = swim ? pool : nest;
+      a.goal = {
+        x: clamp(center.x + (Math.random() - 0.5) * (swim ? 154 : 440), -width + 60, 2 * width - 60),
+        y: clamp(center.y + (Math.random() - 0.5) * (swim ? 48 : 290), -height + 75, 2 * height - 20),
+      };
+    } else {
       const key =
         i >= 3
-          ? 'out' + (i - 3) + '_' + Math.floor(Math.random() * 4)
+          ? 'out' + (i - 3) + '_' + Math.floor(Math.random() * (zones[i - 3]!.length - 2))
           : Math.random() < 0.35
             ? 'pond'
             : homeFoods[Math.floor(Math.random() * homeFoods.length)]!;
       const place = spot(key);
-      if ((key === 'pond' || nearby.get(key) === 'pond') && speciesOf(a.name) !== 'Duck') place.y += 78;
-
+      if ((key === 'pond' || nearby.get(key) === 'pond') && !aquatic) place.y += 78;
       a.goal = { x: place.x + Math.random() * 116 - 58, y: place.y + Math.random() * 54 };
     }
   });

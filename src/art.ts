@@ -102,6 +102,14 @@ const laptop =
 const flower = (color: string) =>
   Array.from({ length: 6 }, (_, i) => g(0, 0, 1, dot(0, -14, 10, color), i * 60)).join('') +
   dot(0, 0, 9, '#ffcb42');
+const bloom = (color: string, i: number) =>
+  i === 0
+    ? p('M0 8Q-28 3-22-27L-8-16L1-32L10-16L23-27Q26 4 0 8Z', color)
+    : i === 1
+      ? flower(color)
+      : Array.from({ length: 10 }, (_, j) =>
+          g(0, 0, 1, p('M0-6Q-15-17 1-34Q14-17 0-6Z', color), 36 * j),
+        ).join('') + dot(0, 0, 13, '#754321');
 const colors = ['#ff7676', '#c8a4ff', '#ffdb52'];
 const gate =
   p('M-100 0V-104C-102-251 104-245 100-104V0Z', '#e7d8b4') +
@@ -115,7 +123,7 @@ const gate =
   dot(13, -67, 6, '#ffce58') +
   '</g>' +
   colors
-    .map((c, i) => g((i - 1) * 53, i === 1 ? -195 : -176, 0.53, `<g id="seal${i}">${flower(c)}</g>`))
+    .map((c, i) => g((i - 1) * 53, i === 1 ? -195 : -176, 0.53, `<g id="seal${i}">${bloom(c, i)}</g>`))
     .join('');
 const pool =
   p('M-138 0C-130-51-51-36-24-54C23-85 147-45 135-3C130 16 73 18 58 38C33 70-153 53-138 0Z', '#a0e3ff') +
@@ -143,7 +151,7 @@ ${colors
     (c, i) => `<g id="bed${i}">
 <rect x="-51" y="-116" width="102" height="140" stroke="none" fill="transparent"/>
 ${p('M-50 2Q-31-16 0-11Q36-17 50 2Q11 19-50 2Z', '#cf9967') + p('M-32 0l7-1m40 3 12-2') + g(-2, -15, 0.94, leaf) + g(-1, -18, -0.8, leaf, 82)}
-<g id="stem${i}">${p('M0 0Q-5-42 0-77')}${g(0, -78, 1, flower(c))}</g>
+<g id="stem${i}">${p('M0 0Q-5-42 0-77')}${g(0, -78, 1, bloom(c, i))}</g>
 </g>`,
   )
   .join('')}`;
@@ -203,8 +211,41 @@ const trellis =
   p('M-78 0L-84-135H-68L-62 0ZM77 0L85-135H68L62 0Z', '#c78d59') +
   p('M-113-106H113V-122H-113Z', '#c78d59') +
   p('M-90-4C-115-84-59-63-93-124S-20-128 36-136S78-84 91-25');
+const palm =
+  p('M-29 1Q21-85-7-182L15-194Q52-74 8-3L-2-9Z', '#be8140') +
+  p('M-2-56l23 5M6-99l21 6M6-147l15 5') +
+  [-45, -4, 40, 90, 132]
+    .map((r, i) =>
+      g(
+        0,
+        -184,
+        i % 2 ? 0.86 : 1,
+        p('M0 0Q-93-100-141 0L-95-17L-90-35L-85-18Q-48-25 0 0Z', i % 2 ? '#4baf51' : '#7bc848') +
+          p('M-117-13Q-68-61-4-4'),
+        r,
+      ),
+    )
+    .join('') +
+  [0, 1, 2]
+    .map((i) => g(2 - i * 8, -175 + i * 11, 0.88, p('M0 0Q-29 39-66 16Q-34 75 4 6Z', '#ffde3d'), i * 10))
+    .join('');
+const goldenTree =
+  p('M-18 0Q12-16-9-112L-53-154L-8-128L6-203L14-113L56-161L15-83Q11-26 32-1Z', '#b97c48') +
+  p(
+    'M-43-74Q-111-87-71-152Q-91-201-41-214Q-20-298 28-249Q83-240 62-181Q116-125 68-96Q51-53-6-85Q-34-62-43-74Z',
+    '#bdce54',
+  ) +
+  [
+    [-61, -151],
+    [1, -240],
+    [1, -163],
+    [25, -133],
+    [-39, -212],
+  ]
+    .map(([x, y], j) => g(x!, y!, 0.72, apple.replace('#f45340', '#ffce21'), j % 2 ? 7 : -13))
+    .join('');
 export const orchard = `
-<g id="gold">${g(0, 0, 0.62, tree.replaceAll('#f45340', '#ffce21').replaceAll('#93c957', '#c3db61'))}</g>
+<g id="gold">${goldenTree}</g><g id="banana">${palm}</g>
 <g id="pom">${branch + crown}${[
   [-76, -163],
   [-23, -202],
@@ -230,9 +271,36 @@ const duck =
   p('M36-51l21 8-21 5Z', '#fa9122') +
   dot(25, -52, 2) +
   p('M7-23Q-6-5-24-26');
-export const animals = [bunny, sheep, duck].map(
-  (a, i) => '<path class="feet" d="M-23-20L-26 0h8M13-20L12 0h9"/>' + g(0, i === 1 ? -6 : 0, 1, a),
-);
+const feet = '<path class="feet" d="M-23-20L-26 0h8M13-20L12 0h9"/>';
+const platypus =
+  p('M-32-30Q-73-48-86-27Q-90-9-32-14Z', '#855135') +
+  p('M-73-23l10-8m3 10 11-7') +
+  p('M-51-21Q-47-51 4-44Q20-66 42-49Q65-26 25-16Q-44 4-51-21Z', '#a6683a') +
+  p('M35-36Q63-43 75-29Q68-16 34-23Q25-30 35-36Z', '#f4ac46') +
+  dot(26, -42, 3) +
+  p('M53-31l4 1') +
+  '<g class="feet">' +
+  p('M-31-18L-40-3L-31-6L-27-1L-14-6L-20-16M8-18L6-4L14-6L17-2L29-6L22-19', '#efa74c') +
+  '</g>';
+const frog =
+  p('M-23-6Q-49-33-20-31Q-24-58-7-49Q6-67 18-51Q38-52 36-32Q40-13 18-14L26-4H-28Z', '#71be43') +
+  dot(16, -47, 10, 'white') +
+  dot(19, -46, 3) +
+  p('M11-28q8 6 22-1M-22-23q22-10 14 14l-11 5');
+const snail =
+  p('M-49-4Q-25-13 13-16Q22-49 37-30L31-9Q29 4-49-4Z', '#e7c585') +
+  dot(-11, -28, 25, '#e58547') +
+  p('M-25-12C14-8 9-51-17-42Q-35-31-19-22Q-7-17-7-31M26-30L22-52M34-31L45-49') +
+  dot(22, -52, 4) +
+  dot(45, -49, 4);
+export const animals = {
+  Rabbit: feet + bunny,
+  Sheep: feet + g(0, -6, 1, sheep),
+  Duck: feet + duck,
+  Platypus: platypus,
+  Frog: frog,
+  Snail: snail,
+};
 export const sun =
   dot(0, 0, 23, '#ffd44e') +
   Array.from({ length: 12 }, (_, i) => g(0, 0, 1, p('M0-30l1-9'), 30 * i)).join('');
@@ -247,14 +315,14 @@ const lily = p('M0 0L-3-31M0-3L11-20M-2-3L-15-16') + g(-3, -34, 0.44, flower('wh
 const reeds =
   p('M0 0Q-6-60-23-70M1 0Q21-63 30-58M3 0L5-82') + p('M1-92l1 20q4 5 8-2l-1-18q-5-7-8 0', '#8c541e');
 export const zones = [
-  [-1, -1, 'gold', 'pear', 'gold', 'pond'],
-  [0, -1, 'pond', 'pom', 'vine', 'pond'],
-  [1, -1, 'pom', 'fig', 'tree', 'gold'],
-  [-1, 0, 'pear', 'tree', 'pond', 'gold'],
-  [1, 0, 'vine', 'pom', 'fig', 'vine'],
-  [-1, 1, 'pond', 'fig', 'pond', 'vine'],
-  [0, 1, 'gold', 'vine', 'pom', 'tree'],
-  [1, 1, 'pear', 'pond', 'gold', 'pond'],
+  [-1, -1, 'gold', 'pear', 'pond'],
+  [0, -1, 'pond', 'pom', 'vine'],
+  [1, -1, 'banana', 'fig', 'tree'],
+  [-1, 0, 'pear', 'tree', 'pond'],
+  [1, 0, 'pond', 'gold', 'fig'],
+  [-1, 1, 'banana', 'fig', 'pond'],
+  [0, 1, 'gold', 'vine', 'pom'],
+  [1, 1, 'pear', 'pond', 'banana'],
 ] as const;
 export function outskirts(w: number, h: number) {
   const portrait = w < h;
@@ -279,7 +347,8 @@ export function outskirts(w: number, h: number) {
         ];
     kinds.forEach((kind, i) => {
       const [fx, fy] = positions[(i + z) % 4]!;
-      const px = x + w * (z === 4 && !portrait && i === 1 ? 0.81 : fx!),
+      const px =
+          x + w * (z === 4 && !portrait && i === 1 ? 0.81 : z === 4 && !portrait && i === 0 ? 0.235 : fx!),
         py =
           y +
           h * (z === 4 && i === 0 ? (portrait ? 0.32 : 0.87) : z === 4 && portrait && i === 1 ? 0.58 : fy!);
@@ -297,8 +366,8 @@ export function outskirts(w: number, h: number) {
         continue;
       art += g(px, py, 0.67, patch) + g(px + 27, py + 11, 0.49, patch);
     }
-    if (z === 4) return;
-    for (let i = 0; i < 3; i++) {
+    if (z % 2 === 0) return;
+    for (let i = 0; i < 1 + (z % 3); i++) {
       const px = x + w * (portrait ? 0.62 : 0.35) + i * 60;
       const py = y + h * (portrait ? 0.61 : 0.41) + Math.sin(z + i) * 18;
       art += g(px, py, 0.7 + 0.18 * ((z + i) % 3), cypress);

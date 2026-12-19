@@ -6,17 +6,19 @@ Watch Adam and Eve look after themselves in a garden that repeats every 90 secon
 
 Drag or use the arrow keys to explore nine gardens at a fixed scale. Press Home or tap Garden to return. If someone wanders out of sight, tap their name to find them. Pan east to find the Demiurge. His laptop mirrors the current view of the garden. Click it to repeat the morning.
 
-## Furnishing Eden
+## Creating Eden
 
-Choose **Furnish** to pause the morning. Pick an item and tap open ground to place it. Tap an existing piece and then its new spot to move it, or choose **Remove** and tap the piece. **Done** resumes play. The layout survives each morning and is saved in this browser when local storage is available.
+Choose **Create** to pause the morning. Plant red or golden apples, bananas, pomegranates, pears, figs or grapes. Pick **Animals** to bring a platypus, frog, snail, rabbit, sheep or duck to life. Try putting a platypus directly in a pond.
 
-Click furniture to send the selected person there. They can nap on the sofa, eat at the fruit table, dance to the radio or gain gnosis by looking in the mirror. They also seek nearby food, rest and music on their own.
+Tap a creation and then its new spot to move it. **Remove** lets you take one away. **Done** resumes the morning. Adam and Eve can eat fruit from planted trees and seek out new animals. Created animals wander from the spot where you placed them, returning there each morning. The browser saves your creations locally when storage is available.
+
+There’s an extra set of objects hidden in the sky.
 
 ## A few experiments
 
 - Leave them alone. Adam starts hungry and Eve wants to play with the rabbit. They choose again after five idle seconds. A spare red apple can feed a hungry companion during a chat or become a gift for the Demiurge.
 - Interrupt a meal or wake a sleeper. Try it with a witness, then with the other person far away. They might believe each other when they talk. Check each person's memory under their stats.
-- Try the fruit. Red apples boost speed, golden apples supply two drops of water, pomegranates refresh flowers and grapes call animals. Pears restore energy. Figs help you remember.
+- Try the fruit. Red apples boost speed, golden apples supply two drops of water, pomegranates refresh flowers and grapes call animals. Bananas improve fun. Pears restore energy. Figs help you remember.
 - After a reset, go north. The pale figures retrace the previous morning in the central garden. Try catching up with one. Only the last morning is kept, and reloading the page starts a fresh game.
 - Water all three flowers before they wilt or get either person to 75 gnosis. Click the open gate. Each person decides whether to leave, wait, eat, sleep or stay with the Demiurge. Try again after a conversation or an interrupted nap.
 

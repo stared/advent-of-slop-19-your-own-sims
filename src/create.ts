@@ -1,3 +1,4 @@
+import { animals } from './art';
 const drawings = {
   Sofa: `<path fill="#ba5943" d="M-89-5L-93-83Q-98-116-69-114L65-115Q92-115 91-91L89-7Z"/>
   <path fill="#f58963" d="M-80-60L-78-90Q-80-108-60-106L-14-107Q0-107 0-96Q7-108 18-106L64-105Q82-105 78-83L77-51Z"/>
@@ -27,34 +28,73 @@ export const uses: Record<Kind, string> = {
   Table: 'Have a snack',
 };
 type Point = { x: number; y: number };
-type Piece = Point & { kind: Kind };
+const plants = {
+  tree: 'Apple',
+  gold: 'Golden',
+  banana: 'Banana',
+  pom: 'Pomegranate',
+  fig: 'Fig',
+  pear: 'Pear',
+  vine: 'Grapes',
+};
+type Creation = Kind | keyof typeof animals | keyof typeof plants;
+export type Piece = Point & { kind: Creation };
+const species = Object.keys(animals) as (keyof typeof animals)[];
+const seeds = Object.keys(plants) as (keyof typeof plants)[];
+function label(k: Creation) {
+  return k in plants ? plants[k as keyof typeof plants] : k;
+}
+function art(k: Creation) {
+  if (k in animals) return animals[k as keyof typeof animals];
+  if (k in plants) return `<use href="#plant-${k}" transform="scale(.68)"/>`;
+  return drawings[k as Kind];
+}
+function options(items: Creation[]) {
+  return items
+    .map((k) => {
+      const box = k in plants ? '-138 -245 276 255' : k in animals ? '-90 -98 180 110' : '-110 -185 220 190';
+      return `<button data-tool="${k}" aria-label="${label(k)}"><svg viewBox="${box}" fill="none" stroke="black" stroke-width="4" stroke-linejoin="round">${art(k)}</svg>${k === 'pom' ? '<span>Pomegranate</span>' : label(k)}</button>`;
+    })
+    .join('');
+}
 const kinds = Object.keys(drawings) as Kind[];
 const storage = 'eden-furniture-v1';
 const $ = (id: string) => document.getElementById(id)!;
-export function furnish(
+export function creator(
   close: () => void,
-  use: (kind: Kind, id: string) => void,
+  use: (kind: string, id: string) => void,
+  sync: (pieces: Record<string, Piece>) => void,
   cancel: (id: string) => void,
 ) {
   const page = document.querySelector<SVGSVGElement>('#page')!;
-  const layer = $('furniture');
+  const layer = $('creations');
   const controls = document.createElement('div');
   controls.id = 'build';
-  controls.innerHTML = `<button id="furnish">Furnish</button><div id="tools" hidden><div id="instruction" role="status"></div><div class="palette">${kinds.map((k) => `<button data-tool="${k}" title="${uses[k]}"><svg viewBox="-110 -185 220 190" fill="none" stroke="black" stroke-width="6" stroke-linejoin="round">${drawings[k]}</svg>${k}</button>`).join('')}<button data-tool="Move">Move</button><button data-tool="Remove">Remove</button><button id="done">Done</button></div></div>`;
+  controls.innerHTML = `<button id="create">Create</button><div id="tools" hidden>
+  <div class="palette"><button data-set="plants">Plant</button><button data-set="animals">Animals</button><button data-tool="Move">Move</button><button data-tool="Remove">Remove</button><button id="done">Done</button></div>
+  <div class="palette" id="plants">${options(seeds)}</div>
+  <div class="palette" id="animals" hidden>${options(species)}</div>
+  <div class="palette" id="oddities" hidden>${options(kinds)}</div>
+  <div id="instruction" role="status"></div></div>`;
   $('app').append(controls);
   let w = 0,
     h = 0,
-    tool: Kind | 'Remove' | 'Move' = 'Sofa',
+    tool: Creation | 'Remove' | 'Move' = 'tree',
     moving = '',
     next = 0;
-  let pieces: Record<string, Piece> = { item0: { kind: 'Sofa', x: 0.85, y: 0.32 } };
+  const pieces: Record<string, Piece> = {};
   try {
     const saved = localStorage.getItem(storage);
     if (saved) {
       const entries = Object.values<Piece>(JSON.parse(saved));
-      pieces = {};
+
       for (const p of entries)
-        if (p && kinds.includes(p.kind) && Number.isFinite(p.x) && Number.isFinite(p.y))
+        if (
+          p &&
+          [...kinds, ...seeds, ...species].includes(p.kind) &&
+          Number.isFinite(p.x) &&
+          Number.isFinite(p.y)
+        )
           pieces['item' + next++] = p;
     }
   } catch {
@@ -68,11 +108,13 @@ export function furnish(
     layer.innerHTML = Object.entries(pieces)
       .map(([id, p]) => {
         const { x, y } = position(id);
-        return `<g id="${id}" data-piece="${id}" transform="translate(${x} ${y})" filter="url(#ink)" role="button" aria-label="${uses[p.kind]}" tabindex="0"><title>${uses[p.kind]}</title><rect x="-55" y="-100" width="110" height="100" fill="transparent" stroke="none"/>${drawings[p.kind]}</g>`;
+        const title = p.kind in uses ? uses[p.kind as Kind] : label(p.kind);
+        return `<g id="${id}" data-piece="${id}" transform="translate(${x} ${y})" filter="url(#ink)" role="button" aria-label="${title}" tabindex="0"><title>${title}</title><rect x="-55" y="-100" width="110" height="100" fill="transparent" stroke="none"/>${art(p.kind)}</g>`;
       })
       .join('');
+    sync(pieces);
     for (const [id, p] of Object.entries(pieces)) {
-      $(id).onclick = () => use(p.kind, id);
+      $(id).onclick = () => use(p.kind in animals ? id : p.kind, id);
       $(id).onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -93,19 +135,33 @@ export function furnish(
       b.setAttribute('aria-pressed', String(b.dataset.tool === t));
     $('instruction').textContent =
       t === 'Move'
-        ? 'Choose furniture to move'
+        ? 'Choose a creation to move'
         : t === 'Remove'
-          ? 'Tap furniture to remove it'
-          : 'Tap open ground to place · ' + uses[t];
+          ? 'Tap a creation to remove it'
+          : t in plants
+            ? 'Plant on open ground'
+            : t in animals
+              ? t === 'Platypus'
+                ? 'Dziobak · tap land or water'
+                : 'Tap to bring it to life'
+              : uses[t as Kind];
   }
+  function show(set: string) {
+    for (const id of ['plants', 'animals', 'oddities']) $(id).hidden = id !== set;
+    for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-set]'))
+      b.setAttribute('aria-pressed', String(b.dataset.set === set));
+    select(set === 'plants' ? 'tree' : set === 'animals' ? 'Platypus' : 'Sofa');
+  }
+  for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-set]'))
+    b.onclick = () => show(b.dataset.set!);
   function toggle(active: boolean) {
     close();
     $('tools').hidden = !active;
-    $('furnish').hidden = active;
+    $('create').hidden = active;
     $('app').classList.toggle('building', active);
-    select('Sofa');
+    show('plants');
   }
-  $('furnish').onclick = () => toggle(true);
+  $('create').onclick = () => toggle(true);
   $('done').onclick = () => toggle(false);
   for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-tool]'))
     b.onclick = () => select(b.dataset.tool as typeof tool);
@@ -115,8 +171,30 @@ export function furnish(
   function placement(e: MouseEvent) {
     const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(page.getScreenCTM()!.inverse());
     const kind = tool === 'Move' || tool === 'Remove' ? pieces[moving]!.kind : tool;
-    const radius = (k: Kind) => (k === 'Sofa' ? 105 : k === 'Table' ? 90 : 60);
-    const height = (k: Kind) => (k === 'Mirror' ? 180 : k === 'Table' ? 135 : 120);
+    const radius = (k: Creation) =>
+      k in animals
+        ? 36
+        : k in plants
+          ? k === 'tree'
+            ? 110
+            : 78
+          : k === 'Sofa'
+            ? 105
+            : k === 'Table'
+              ? 90
+              : 60;
+    const height = (k: Creation) =>
+      k in animals
+        ? 52
+        : k in plants
+          ? k === 'vine'
+            ? 120
+            : 200
+          : k === 'Mirror'
+            ? 180
+            : k === 'Table'
+              ? 135
+              : 120;
     function overlaps(px: number, py: number, r: number, h: number) {
       return Math.abs(x - px) < radius(kind) + r && y > py - h && y - height(kind) < py;
     }
@@ -130,8 +208,9 @@ export function furnish(
       const b = new DOMPoint(box.right, box.bottom).matrixTransform(page.getScreenCTM()!.inverse());
       return box.width > 0 && overlaps((a.x + b.x) / 2, b.y, (b.x - a.x) / 2, b.y - a.y);
     });
+    const water = (e.target as Element).closest('#pond,[href="#plant-pond"]');
     const valid =
-      e.target === $('land') &&
+      (e.target === $('land') || (water && ['Frog', 'Duck', 'Platypus'].includes(kind))) &&
       !blocked &&
       !landmark &&
       x >= -w + radius(kind) &&
@@ -153,7 +232,7 @@ export function furnish(
     }
     const { x, y, kind, valid } = placement(e);
     if (ghost.dataset.kind !== kind) {
-      ghost.innerHTML = drawings[kind];
+      ghost.innerHTML = art(kind);
       ghost.dataset.kind = kind;
     }
     ghost.setAttribute('transform', `translate(${x} ${y})`);
@@ -167,7 +246,12 @@ export function furnish(
     (e) => {
       if ($('tools').hidden) return;
       e.stopPropagation();
+      if ((e.target as Element).closest('#sun')) {
+        show('oddities');
+        return;
+      }
       const hit = (e.target as Element).closest<SVGGElement>('[data-piece]');
+      let growing = '';
       if (hit) {
         select(tool);
         if (tool === 'Remove') {
@@ -188,9 +272,17 @@ export function furnish(
           return;
         }
         if (moving) cancel(moving);
-        pieces[moving || 'item' + ++next] = { kind, x: x / w, y: y / h };
+        const id = moving || 'item' + ++next;
+        pieces[id] = { kind, x: x / w, y: y / h };
+        if (!moving && kind in plants) growing = id;
       }
       draw();
+      if (growing)
+        $(growing)
+          .querySelector('use')!
+          .animate([{ transform: 'scale(.06)' }, { transform: 'scale(.72)' }, { transform: 'scale(.68)' }], {
+            duration: 850,
+          });
       select(tool);
       try {
         localStorage.setItem(storage, JSON.stringify(pieces));
@@ -210,6 +302,7 @@ export function furnish(
     nearest(kind: Kind, a: Point) {
       let best = '',
         distance = 440;
+      sync(pieces);
       for (const [id, p] of Object.entries(pieces)) {
         if (p.kind !== kind) continue;
         const point = position(id);

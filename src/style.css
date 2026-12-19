@@ -271,7 +271,7 @@ label:last-of-type meter::-webkit-meter-optimum-value {
 #build button {
   padding: 4px 11px;
 }
-#furnish {
+#create {
   transform: rotate(1deg);
 }
 #tools {
@@ -338,5 +338,56 @@ label:last-of-type meter::-webkit-meter-optimum-value {
   }
   #hint {
     font-size: 16px;
+  }
+}
+.palette[hidden] {
+  display: none;
+}
+.building #sun {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+#instruction {
+  margin: 2px 0;
+  font-size: 16px;
+}
+#tools .palette:first-child {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+@media (max-width: 600px) {
+  #tools button {
+    padding: 2px 4px;
+    font-size: 15px;
+  }
+  .palette svg {
+    width: 37px;
+    height: 34px;
+  }
+  .palette {
+    gap: 2px;
+  }
+}
+@media (min-width: 360px) and (max-width: 480px) {
+  #plants:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  #plants button {
+    min-width: 0;
+    padding: 2px 0;
+    font-size: 14px;
+  }
+  #plants svg {
+    width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  #plants span {
+    display: none;
+  }
+  #plants [data-tool='pom']::after {
+    content: 'Pom';
   }
 }
