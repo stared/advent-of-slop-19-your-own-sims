@@ -14,6 +14,7 @@ import {
 import { inspect } from './inspect';
 import '@fontsource/patrick-hand/latin-400.css';
 import './style.css';
+import { furnish, uses, type Kind } from './furniture';
 import { camera } from './camera';
 import {
   orchardDefs,
@@ -38,6 +39,7 @@ const echoes = ['echo0', 'echo1'];
 const plots = ['bed0', 'bed1', 'bed2'];
 const homeFoods = ['tree', 'gold', 'pom', 'vine'];
 const names: Record<string, string> = {
+  ...uses,
   echo0: 'Follow yesterday’s Adam',
   echo1: 'Follow yesterday’s Eve',
   fig: 'Figs · remember yesterday',
@@ -70,7 +72,7 @@ $('app').innerHTML =
 <g id="groves"></g>
 <g id="grass" pointer-events="none" stroke-width="2"/>
 <g id="sun">${sun}</g>
-<g id="objects" filter="url(#ink)">${scenery}${orchard}</g>
+<g id="objects" filter="url(#ink)">${scenery}${orchard}</g><g id="furniture"></g>
 </g><g id="display" pointer-events="none" aria-hidden="true">
 <g transform="translate(-80 -109) rotate(-4) scale(1.35) translate(7 6) skewX(5)">
 <rect width="86" height="58" stroke="none" fill="#222"/><svg id="screen" overflow="hidden"><use href="#world"/><use href="#foreground"/></svg></g></g>
@@ -116,6 +118,7 @@ const people = cast.map((name, i) => ({
   location: '',
   drops: 0,
   boost: 0,
+  dance: 0,
   idle: 0,
   point: { x: 0, y: 0 },
   free: false,
@@ -170,6 +173,18 @@ let day = 0,
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max));
 const move = (id: string, x: number, y: number, scale = 1) =>
   $(id).setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
+const furniture = furnish(
+  () => panel.close(),
+  order,
+  (id) => {
+    for (const a of people)
+      if (a.location === id) {
+        a.task = '';
+        a.location = '';
+        a.rest = 0;
+      }
+  },
+);
 function layout() {
   const w = width,
     h = height;
@@ -183,8 +198,8 @@ function layout() {
         vine: [600, 1150],
         pond: [155, 1100],
         gate: [373, 285, 0.96],
-        god: [625, 364, 0.76],
-        computer: [543, 391, 0.88],
+        god: [1230, 459, 0.88],
+        computer: [1112, 469, 0.9],
         bed0: [130, 862],
         bed1: [386, 1184],
         bed2: [625, 905],
@@ -196,13 +211,14 @@ function layout() {
         vine: [1164, 606],
         pond: [171, 630],
         gate: [641, 241, 0.87],
-        god: [1137, 390],
-        computer: [1006, 392],
+        god: [1720, 395],
+        computer: [1589, 397],
         bed0: [393, 577],
         bed1: [673, 722],
         bed2: [921, 545],
       };
   view.layout(width, height);
+  furniture.layout(width, height);
   const { art, places } = outskirts(width, height);
   $('groves').innerHTML = art;
   nearby.clear();
@@ -275,6 +291,7 @@ function reset() {
       location: '',
       drops: 0,
       boost: 0,
+      dance: 0,
       idle: 0,
       left: !!i,
       apple: false,
@@ -476,6 +493,10 @@ function walk(a: Point & { name: string; left: boolean }, goal: Point, speed: nu
 }
 function destination(id: string, i: number) {
   const person = people[i]!;
+  if (id in uses) {
+    const p = furniture.position(person.location);
+    return { x: p.x + (i ? 1 : -1) * (id === 'Sofa' ? 40 : 89), y: p.y + (id === 'Sofa' ? 6 : 23) };
+  }
   if (id === 'gift') return { x: spot('computer').x - 118, y: spot('computer').y + 79 };
   let site = id;
   if (nearby.get(person.location) === id) site = person.location;
@@ -512,6 +533,14 @@ function decide(i: number) {
     a.needs.Affection >= 55
   )
     a.task = 'talk';
+  const kind = a.task === 'nap' ? 'Sofa' : a.task === a.food ? 'Table' : a.task === a.pet ? 'Radio' : null;
+  if (kind && !urgent(a)) {
+    const item = furniture.nearest(kind, a);
+    if (item) {
+      a.task = kind;
+      a.location = item;
+    }
+  }
   if (a.task === a.pet) {
     const dist = (b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
     a.task = fauna.filter((b) => speciesOf(b.name) === a.pet).sort((b, c) => dist(b) - dist(c))[0]!.name;
@@ -556,6 +585,7 @@ function updatePerson(i: number) {
   $(a.name).classList.toggle('aware', a.needs.Gnosis >= 75);
 
   const other = people[1 - i]!;
+  $(a.name).classList.toggle('dancing', time < a.dance && !a.rest && !a.task);
   live(a, dt, !!a.task && a.task !== 'nap');
   $(a.name).classList.toggle('napping', a.rest > 0);
   if (a.rest > 0) {
@@ -621,7 +651,31 @@ function updatePerson(i: number) {
   }
   a.idle = 0;
   const repeat = foods.includes(id) && eat(a, id);
-  if (double) {
+  if (id in uses) {
+    const kind = id as Kind;
+    if (kind === 'Sofa') {
+      a.rest = 5;
+      change(a, 'Energy', 18);
+      say(i, 'Five more minutes.');
+    } else if (kind === 'Radio') {
+      change(a, 'Fun', 48);
+      a.dance = time + 4;
+      if (!other.free && !other.rest && Math.hypot(a.x - other.x, a.y - other.y) < 300) {
+        change(other, 'Fun', 23);
+        change(a, 'Company', 24);
+        change(other, 'Company', 24);
+        other.dance = time + 4;
+      }
+      say(i, 'I know the next song.');
+    } else if (kind === 'Table') {
+      change(a, 'Fullness', 38);
+      say(i, 'Who keeps filling this bowl?');
+    } else {
+      change(a, 'Gnosis', 16);
+      a.memory = 'My reflection blinked first.';
+      say(i, a.memory);
+    }
+  } else if (double) {
     a.memory = echoes[i] === id ? 'I caught up to yesterday.' : 'I saw two of ' + cast[1 - i] + '.';
     if (!a.metEcho) {
       change(a, 'Gnosis', 35);
@@ -718,6 +772,7 @@ function updatePerson(i: number) {
 }
 [...pets, ...echoes].forEach((name) => interact(name, names[name]!, () => order(name)));
 function tick() {
+  if (furniture.active) return;
   if (!won) time += dt;
   if (replyAt && time >= replyAt) say(2, reply);
   $('god').classList.toggle('sad', won || time < sadUntil);
@@ -836,14 +891,17 @@ function tick() {
     sy > frame.y + frame.height
   )
     $('speech').style.display = 'none';
-  $('hint').hidden = view.moved || time > 8 || day > 1;
+  $('hint').hidden = view.moved || (!won && (time > 8 || day > 1));
+  const hint = won ? 'Someone’s still here →' : '↔ Drag to explore';
+  if ($('hint').textContent !== hint) $('hint').textContent = hint;
 
   move('speech', x, y);
   const r = bubbleWidth;
   const tip = clamp(sx - x, -r + 6, r - 6);
+  const tail = clamp(tip, -r + 40, r - 40);
   $('balloon').setAttribute(
     'd',
-    `M${-r} -9Q${-r + 1} -35 ${-r + 30} -34Q0 -37 ${r - 23} -33Q${r + 5} -32 ${r} -4Q${r} 15 ${r - 28} 13L12 14L${tip} 34L-7 14L${-r + 25} 14Q${-r} 14 ${-r} -9Z`,
+    `M${-r} -9Q${-r + 1} -35 ${-r + 30} -34Q0 -37 ${r - 23} -33Q${r + 5} -32 ${r} -4Q${r} 15 ${r - 28} 13L${tail + 12} 14L${tip} 34L${tail - 7} 14L${-r + 25} 14Q${-r} 14 ${-r} -9Z`,
   );
 }
 reset();

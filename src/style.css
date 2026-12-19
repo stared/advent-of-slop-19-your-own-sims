@@ -238,3 +238,105 @@ label:last-of-type meter::-webkit-meter-optimum-value {
 #god.joy .tear {
   display: block;
 }
+.home-view :is(#god, #computer, #display, #present),
+.building :is(#speech, #target, #hint, #find, #home) {
+  display: none;
+}
+.building #actors {
+  pointer-events: none;
+  opacity: 0.38;
+}
+.building * {
+  animation-play-state: paused !important;
+}
+.building #land {
+  cursor: crosshair;
+}
+.moving {
+  opacity: 0.42;
+}
+#build {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 19px;
+}
+#build button,
+#tools {
+  border: 2px solid;
+  border-radius: 8px;
+  background: white;
+}
+#build button {
+  padding: 4px 11px;
+}
+#furnish {
+  transform: rotate(1deg);
+}
+#tools {
+  padding: 6px;
+  max-width: 94vw;
+  text-align: center;
+  width: max-content;
+  box-sizing: border-box;
+}
+#instruction {
+  margin: 0 0 6px;
+}
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+#tools button {
+  font-size: 17px;
+  padding: 3px 8px;
+  border-color: transparent;
+}
+#tools button:hover,
+#tools [aria-pressed='true'] {
+  border-color: black;
+  background: #ffec98;
+}
+#tools #done {
+  border-color: black;
+  background: #b8eb88;
+}
+.palette svg {
+  display: block;
+  width: 45px;
+  height: 40px;
+  margin: auto;
+}
+.dancing .limbs,
+.dancing .face {
+  animation: dance 0.32s ease-in-out infinite alternate;
+  transform-origin: 0 -40px;
+}
+@keyframes dance {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: translateY(-8px) rotate(13deg);
+  }
+}
+#build:has(#tools[hidden]) {
+  left: 15px;
+  transform: none;
+}
+#home,
+#hint {
+  left: 110px;
+}
+@media (max-width: 600px) {
+  #home {
+    left: 15px;
+    bottom: 56px;
+  }
+  #hint {
+    font-size: 16px;
+  }
+}

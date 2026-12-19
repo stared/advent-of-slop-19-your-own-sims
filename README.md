@@ -4,7 +4,13 @@
 
 Watch Adam and Eve look after themselves in a garden that repeats every 90 seconds. Click either person to see their needs, talk, nap or give them free will. Click a tree, animal, flower or empty spot to direct the person with the green diamond.
 
-Drag or use the arrow keys to explore nine gardens at a fixed scale. Press Home or tap Garden to return. If someone wanders out of sight, tap their name to find them. The Demiurge’s laptop mirrors the current view of the garden. Click it to repeat the morning.
+Drag or use the arrow keys to explore nine gardens at a fixed scale. Press Home or tap Garden to return. If someone wanders out of sight, tap their name to find them. Pan east to find the Demiurge. His laptop mirrors the current view of the garden. Click it to repeat the morning.
+
+## Furnishing Eden
+
+Choose **Furnish** to pause the morning. Pick an item and tap open ground to place it. Tap an existing piece and then its new spot to move it, or choose **Remove** and tap the piece. **Done** resumes play. The layout survives each morning and is saved in this browser when local storage is available.
+
+Click furniture to send the selected person there. They can nap on the sofa, eat at the fruit table, dance to the radio or gain gnosis by looking in the mirror. They also seek nearby food, rest and music on their own.
 
 ## A few experiments
 

@@ -26,6 +26,7 @@ export function camera() {
     screen.setAttribute('x', String((86 - w * factor) / 2));
     screen.setAttribute('y', String((58 - h * factor) / 2));
     home.hidden = Math.hypot(cx, cy) < 15;
+    page.classList.toggle('home-view', home.hidden);
   }
   function center() {
     cx = cy = 0;

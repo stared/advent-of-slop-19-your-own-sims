@@ -279,8 +279,10 @@ export function outskirts(w: number, h: number) {
         ];
     kinds.forEach((kind, i) => {
       const [fx, fy] = positions[(i + z) % 4]!;
-      const px = x + w * fx!,
-        py = y + h * fy!;
+      const px = x + w * (z === 4 && !portrait && i === 1 ? 0.81 : fx!),
+        py =
+          y +
+          h * (z === 4 && i === 0 ? (portrait ? 0.32 : 0.87) : z === 4 && portrait && i === 1 ? 0.58 : fy!);
       const id = 'out' + z + '_' + i;
       places.push({ id, kind, x: px, y: py });
       const scale = kind === 'pond' ? 1.1 : 0.76 + ((z + i) % 4) * 0.08;
@@ -295,6 +297,7 @@ export function outskirts(w: number, h: number) {
         continue;
       art += g(px, py, 0.67, patch) + g(px + 27, py + 11, 0.49, patch);
     }
+    if (z === 4) return;
     for (let i = 0; i < 3; i++) {
       const px = x + w * (portrait ? 0.62 : 0.35) + i * 60;
       const py = y + h * (portrait ? 0.61 : 0.41) + Math.sin(z + i) * 18;
