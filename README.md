@@ -1,32 +1,17 @@
-# My Advent of AI Slop entry
+# Eden — A Demiurge Simulator
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+[Play Eden](https://stared.github.io/advent-of-slop-19-your-own-sims/) · Day 19 of [Advent of AI Slop](https://advent-of-slop.quesma.com/)
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+Keep Adam and Eve fed and happy for three days. Select either figure or their card and intervene. Each miracle brings them closer to understanding who's running the garden. There are three endings.
 
-## Publishing
+Run locally with `pnpm install` and `pnpm dev`. Use `pnpm build` for the static site.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Sources
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+- The supplied stick-figure comic and [Le Sad Demiurge](https://knowyourmeme.com/memes/cultures/gnosticism) inspired the original SVG drawings.
+- [The Sims Horror Movie](https://www.youtube.com/watch?v=MMXME2pm83c) inspired the idea of seeing ordinary game controls from inside the simulation.
+- [Patrick Hand](https://fontsource.org/fonts/patrick-hand) and [Kalam](https://fontsource.org/fonts/kalam) are bundled locally.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## How it was made
 
-## More
-
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
-
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+Codex using GPT-6 wrote the TypeScript simulation, SVG artwork and CSS, then tested the game in Chrome with Playwright. Exact token usage was unavailable.
