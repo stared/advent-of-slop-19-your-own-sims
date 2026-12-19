@@ -71,16 +71,25 @@ export function creator(
   const controls = document.createElement('div');
   controls.id = 'build';
   controls.innerHTML = `<div id="modes"><button id="create">Create</button> <button id="edit" hidden>Edit</button></div>
-  <div id="tools" hidden>
-  <div class="palette"><button data-set="plants">Plant</button><button data-set="animals">Animals</button><button id="done">Done</button></div>
-  <div class="palette" id="plants">${options(seeds)}</div>
-  <div class="palette" id="animals" hidden>${options(species)}</div>
-  <div class="palette" id="oddities" hidden>${options(kinds)}</div>
-  <div id="instruction" role="status"></div></div>
-  <div id="editor" hidden>
-    <span id="selection" role="status"></span>
-    <button id="move">Move</button><button id="remove">Remove</button>
-    <button id="finish">Done</button>
+  <div id="workbench" hidden>
+    <div id="tools" hidden>
+      <div class="categories" role="group" aria-label="Create">
+        <button data-set="plants">Plants</button>
+        <button data-set="animals">Animals</button>
+      </div>
+      <div class="palette" id="plants">${options(seeds)}</div>
+      <div class="palette" id="animals" hidden>${options(species)}</div>
+      <div class="palette" id="oddities" hidden>${options(kinds)}</div>
+    </div>
+    <div id="editor" hidden>
+      <span id="selection" role="status"></span>
+      <button id="move">Move</button><button id="remove">Remove</button>
+      <button id="cancel">Cancel</button>
+    </div>
+    <div class="playback">
+      <span id="instruction" role="status"></span>
+      <button id="resume"><svg width="15" height="17" viewBox="0 0 15 17" aria-hidden="true"><path d="M2 1L14 8L2 16Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>Resume</button>
+    </div>
   </div>`;
   $('app').append(controls);
   let w = 0,
@@ -138,22 +147,28 @@ export function creator(
   function select(t: typeof tool) {
     ghost.style.display = 'none';
     tool = t;
+    choices[lastSet] = t;
     for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-tool]'))
       b.setAttribute('aria-pressed', String(b.dataset.tool === t));
     $('instruction').textContent =
       t in plants
-        ? 'Plant on open ground'
+        ? label(t) + ' · tap open ground'
         : t in animals
           ? t === 'Platypus'
             ? 'Dziobak · tap land or water'
-            : 'Tap to bring it to life'
+            : t === 'Duck' || t === 'Frog'
+              ? label(t) + ' · tap land or water'
+              : label(t) + ' · tap open ground'
           : uses[t as Kind];
   }
+  const choices: Record<string, Creation> = { plants: 'tree', animals: 'Platypus', oddities: 'Sofa' };
+  let lastSet = 'plants';
   function show(set: string) {
+    lastSet = set;
     for (const id of ['plants', 'animals', 'oddities']) $(id).hidden = id !== set;
     for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-set]'))
       b.setAttribute('aria-pressed', String(b.dataset.set === set));
-    select(set === 'plants' ? 'tree' : set === 'animals' ? 'Platypus' : 'Sofa');
+    select(choices[set]!);
   }
   for (const b of controls.querySelectorAll<HTMLButtonElement>('[data-set]'))
     b.onclick = () => show(b.dataset.set!);
@@ -165,9 +180,10 @@ export function creator(
     $('app').classList.toggle('building', mode !== 'play');
     $('app').classList.toggle('editing', mode !== 'play' && mode !== 'create');
     $('modes').hidden = mode !== 'play';
+    $('workbench').hidden = mode === 'play';
     $('tools').hidden = mode !== 'create';
     $('editor').hidden = mode === 'play' || mode === 'create';
-    if (mode === 'create') show('plants');
+    if (mode === 'create') show(lastSet === 'oddities' ? 'plants' : lastSet);
     for (const node of layer.querySelectorAll('[data-piece]')) {
       node.classList.toggle('chosen', node.id === id);
       node.classList.toggle('moving', mode === 'move' && node.id === id);
@@ -181,8 +197,10 @@ export function creator(
           : name || 'Tap something you created';
     $('move').hidden = !id || mode !== 'edit';
     $('remove').hidden = !id || mode === 'move';
-    $('remove').textContent = mode === 'remove' ? 'Yes, remove' : 'Remove';
-    $('finish').textContent = mode === 'move' || mode === 'remove' ? 'Cancel' : 'Done';
+    $('remove').textContent = mode === 'remove' ? 'Yes' : 'Remove';
+    $('cancel').hidden = mode !== 'move' && mode !== 'remove';
+    $('editor').classList.toggle('confirming', mode === 'remove');
+    if (mode !== 'create') $('instruction').textContent = 'Garden paused';
   }
   function finish() {
     if (mode === 'move' || mode === 'remove') setMode('edit', selected);
@@ -198,7 +216,8 @@ export function creator(
   }
   $('create').onclick = () => setMode('create');
   $('edit').onclick = () => setMode('edit');
-  $('done').onclick = $('finish').onclick = finish;
+  $('resume').onclick = () => setMode('play');
+  $('cancel').onclick = finish;
   $('move').onclick = () => setMode('move', selected);
   $('remove').onclick = () => {
     if (mode !== 'remove') {

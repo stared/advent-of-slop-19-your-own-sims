@@ -264,7 +264,7 @@ label:last-of-type meter::-webkit-meter-optimum-value {
   font-size: 19px;
 }
 #build button,
-#tools {
+#workbench {
   border: 2px solid;
   border-radius: 8px;
   background: white;
@@ -275,42 +275,131 @@ label:last-of-type meter::-webkit-meter-optimum-value {
 #create {
   transform: rotate(1deg);
 }
-#tools {
-  padding: 6px;
-  max-width: 94vw;
-  text-align: center;
-  width: max-content;
+#build:has(#workbench:not([hidden])) {
+  bottom: 4px;
+}
+#workbench {
+  width: min(550px, 96vw);
+  padding: 0 8px 4px;
+  max-height: 92svh;
+  overflow: auto;
   box-sizing: border-box;
 }
-#instruction {
-  margin: 0 0 6px;
-}
-.palette {
+.categories,
+.palette,
+.playback,
+#editor:not([hidden]) {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+}
+.categories {
+  gap: 12px;
 }
 #tools button {
-  font-size: 17px;
-  padding: 3px 8px;
   border-color: transparent;
+  padding: 3px 6px;
 }
-#tools button:hover,
-#tools [aria-pressed='true'] {
-  border-color: black;
-  background: #ffec98;
+#tools .categories button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 19px;
+  color: #5f5e56;
 }
-#tools #done {
-  border-color: black;
-  background: #b8eb88;
+#tools .categories button[aria-pressed='true'] {
+  color: black;
+}
+.categories [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  border-bottom: 3px solid;
+  border-radius: 60%;
+  transform: rotate(-2deg);
+}
+.palette {
+  justify-content: space-between;
+  gap: 2px;
+  margin: 2px 0 4px;
+}
+#tools .palette button {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 2px;
+  font-size: 17px;
+  line-height: 1.1;
+}
+#tools .palette [data-tool='pom'] {
+  flex: 1.55;
 }
 .palette svg {
   display: block;
-  width: 45px;
-  height: 40px;
+  width: 100%;
+  height: 36px;
   margin: auto;
 }
+#tools .palette [aria-pressed='true'] {
+  border-color: black;
+  background: #ffec98;
+  transform: rotate(-1deg);
+}
+@media (hover: hover) {
+  #tools .palette button:hover {
+    border-color: black;
+  }
+  #tools .categories button:hover {
+    color: black;
+  }
+}
+.playback {
+  border-top: 1px solid #b6b5ad;
+  padding-top: 3px;
+  justify-content: space-between;
+}
+#instruction {
+  font-size: 17px;
+  line-height: 1.05;
+}
+#build #resume {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 14px;
+  font-size: 20px;
+  color: white;
+  background: #161713;
+  border-radius: 6px 9px 5px 8px;
+}
+#build #resume:hover {
+  background: #275b25;
+}
+#editor:not([hidden]) {
+  padding: 6px 0 10px;
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+#editor button {
+  min-height: 44px;
+}
+#selection {
+  margin-right: auto;
+}
+#editor #remove {
+  color: #991b15;
+}
+#editor.confirming #remove {
+  background: #ffc7bb;
+  color: black;
+}
+#editor.confirming #cancel {
+  min-width: 84px;
+}
+
 .dancing .limbs,
 .dancing .face {
   animation: dance 0.32s ease-in-out infinite alternate;
@@ -348,79 +437,51 @@ label:last-of-type meter::-webkit-meter-optimum-value {
   pointer-events: visiblePainted;
   cursor: pointer;
 }
-#instruction {
-  margin: 2px 0;
-  font-size: 16px;
-}
-#tools .palette:first-child {
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 4px;
-  margin-bottom: 4px;
-}
-@media (max-width: 600px) {
-  #tools button {
-    padding: 2px 4px;
+@media (max-width: 540px) {
+  #workbench {
+    padding: 0 5px 3px;
+  }
+  #tools .palette button {
     font-size: 15px;
-  }
-  .palette svg {
-    width: 37px;
-    height: 34px;
-  }
-  .palette {
-    gap: 2px;
-  }
-}
-@media (min-width: 360px) and (max-width: 480px) {
-  #plants:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-  }
-  #plants button {
-    min-width: 0;
     padding: 2px 0;
-    font-size: 14px;
   }
-  #plants svg {
-    width: 100%;
+  #tools .palette [data-tool='pom'] {
+    flex: 1;
   }
-}
-@media (max-width: 480px) {
   #plants span {
     display: none;
   }
   #plants [data-tool='pom']::after {
     content: 'Pom';
   }
+  .palette svg {
+    height: 30px;
+  }
+  #instruction {
+    font-size: 16px;
+  }
+  #build #resume {
+    font-size: 18px;
+    padding: 4px 10px;
+  }
+  #editor button {
+    font-size: 17px;
+    padding: 3px 7px;
+  }
 }
-
+@media (max-width: 350px) {
+  .palette svg {
+    height: 26px;
+  }
+  #tools .palette button {
+    font-size: 14px;
+  }
+  .palette {
+    gap: 0;
+  }
+}
 #app:has(#edit:not([hidden])) :is(#hint, #home) {
   left: 170px;
-}
-#editor:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  width: max-content;
-  max-width: 94vw;
-  box-sizing: border-box;
-  padding: 7px;
-  border: 2px solid;
-  border-radius: 9px;
-  background: white;
-}
-#selection {
-  padding: 0 6px;
-}
-#editor #move {
-  background: #ffec98;
-}
-#editor #remove {
-  background: #ffbbb1;
-}
-#editor #finish {
-  background: #b8eb88;
 }
 .mark {
   display: none;
