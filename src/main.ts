@@ -1,3 +1,5 @@
+import { change, choose, createLife, eat, live, talk, urgent } from './life';
+import { inspect } from './inspect';
 import '@fontsource/patrick-hand/latin-400.css';
 import './style.css';
 import { scenery, orchard, landscape, human, water, animals, sun, snack } from './art';
@@ -8,6 +10,12 @@ const pets = ['Rabbit', 'Sheep', 'Duck'];
 const plots = ['bed0', 'bed1', 'bed2'];
 const foods = ['tree', 'gold', 'pom', 'vine'];
 const names: Record<string, string> = {
+  nap: 'Nap',
+  talk: 'Talk',
+  Rabbit: 'Pet the rabbit',
+  Sheep: 'Pet the sheep',
+  Duck: 'Play with the duck',
+  walk: 'Walk',
   tree: 'Red apples · run faster',
   gold: 'Golden apples · carry two drops',
   pom: 'Pomegranate · refresh open flowers',
@@ -22,12 +30,12 @@ const names: Record<string, string> = {
 };
 $('app').innerHTML =
   `<svg id="page" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-label="Eden">
-<defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence baseFrequency=".08" numOctaves="2" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.7"/></filter></defs>
+<defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence baseFrequency=".043" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.1"/></filter></defs>
 <rect id="land" width="100%" height="100%" fill="white" stroke="none"/>
 <g id="grass" pointer-events="none" stroke-width="2"/>
 <g id="sun">${sun}</g>
 <g id="objects" filter="url(#ink)">${scenery}${orchard}</g>
-<g id="actors">${pets.map((name, i) => `<g id="${name}">${animals[i]}</g>`).join('')}
+<g id="actors" filter="url(#ink)">${pets.map((name, i) => `<g id="${name}">${animals[i]}</g>`).join('')}
 ${cast
   .map(
     (
@@ -35,11 +43,11 @@ ${cast
       i,
     ) => `<g id="${name}"><rect fill="transparent" stroke="none" x="-46" y="-207" width="92" height="215"/>
 <g class="diamond"><path stroke-width="2" fill="#96ff26" d="M0-208L10-190L0-173L-10-190Z"/><path stroke-width="1" fill="#49c631" d="M0-208L10-190L0-173L3-190Z"/><path stroke-width="1" d="M-10-190H10"/></g>
-${human(!!i)}<g id="hand${i}" transform="translate(30 -66)"></g></g>`,
+<text class="sleep" x="-14" y="-143" stroke="none" fill="black" font-size="31">zz</text>${human(!!i)}<g id="hand${i}" transform="translate(30 -66)"></g></g>`,
   )
   .join('')}</g>
 <g id="target" stroke-dasharray="6 7" pointer-events="none"><ellipse rx="29" ry="10"/></g>
-<g id="speech" pointer-events="none"><path id="tail" stroke-width="2.6"/><text id="line" stroke="white" fill="black" stroke-width="11" paint-order="stroke" text-anchor="middle" aria-live="polite"></text></g></svg>`;
+<g id="speech" pointer-events="none"><path id="balloon" filter="url(#ink)" stroke-width="2.8" fill="white"/><text id="line" stroke="none" fill="black" font-family="Arial,sans-serif" text-anchor="middle" aria-live="polite"></text></g></svg>`;
 
 type Point = { x: number; y: number };
 type Spot = [number, number, number?];
@@ -52,6 +60,7 @@ function spot(id: string): Point {
   return { x, y };
 }
 const people = cast.map((name, i) => ({
+  ...createLife(!!i),
   name,
   x: 0,
   y: 0,
@@ -121,13 +130,34 @@ function layout() {
 }
 layout();
 phone.onchange = layout;
+const panel = inspect(order);
+let sadUntil = 0,
+  replyAt = 0,
+  reply = '',
+  bubbleWidth = 200;
+function blame(i: number, line: string, answer: string) {
+  say(i, line, 2.4);
+  sadUntil = time + 9;
+  replyAt = time + 2.5;
+  reply = answer;
+}
 function say(i: number, line: string, duration = 3) {
+  if (replyAt && time < replyAt && i !== 2 && time > 0 && !won) return;
+  replyAt = 0;
   voice = i;
   until = time + duration;
   $('line').textContent = line;
-  $('line').style.fontSize = Math.min(35, 835 / line.length) + 'px';
+  $('line').style.fontSize = Math.min(29, 715 / line.length) + 'px';
+  bubbleWidth = ($('line') as unknown as SVGTextElement).getComputedTextLength() / 2 + 18;
 }
 function reset() {
+  panel.close();
+  sadUntil = 0;
+  for (const a of people) {
+    if (day && time >= 15) change(a, 'Gnosis', a.trait === 'Curious' ? 20 : 14);
+    a.autonomous = true;
+    a.rest = 0;
+  }
   time = 0;
   won = false;
   lure = 0;
@@ -153,7 +183,7 @@ function reset() {
     }),
   );
   day++;
-  say(0, day === 1 ? 'Water three flowers. Then run.' : remember || 'Morning, Eve. Again.', 5);
+  say(0, day === 1 ? 'Eve, why is there a gate?' : remember || 'Morning, Eve. Again.', 5);
 }
 function interact(id: string, name: string, fn: () => void) {
   const node = $(id);
@@ -172,30 +202,67 @@ function interact(id: string, name: string, fn: () => void) {
   };
 }
 function order(id: string) {
-  if (won) {
-    say(2, 'The laptop can bring them back.');
-    return;
-  }
-  if (id === 'gate' && !openGate()) {
-    say(selected, 'Three flowers must bloom at once.');
-    return;
-  }
+  panel.close();
+  if (won) return;
   const a = people[selected]!;
+  if (id === 'auto') {
+    if (a.task === 'gate') people.forEach((b) => (b.task = ''));
+    if (a.rest) return;
+    a.task = '';
+    a.idle = 6;
+    a.autonomous = true;
+    say(selected, 'My turn.');
+    return;
+  }
   if (a.task === 'gate') people.forEach((b) => (b.task = ''));
+  if (id === 'gate' && !openGate()) {
+    say(
+      selected,
+      people.some((b) => b.needs.Gnosis >= 35)
+        ? 'We each need 75 gnosis.'
+        : 'Water all three flowers at once.',
+    );
+    return;
+  }
+  if (id === 'gate') {
+    const tired = people.findIndex((b) => urgent(b));
+    if (tired >= 0) {
+      const b = people[tired]!;
+      b.task = urgent(b);
+      b.autonomous = true;
+      say(tired, b.task === 'nap' ? 'I need to rest first.' : 'I can’t leave on an empty stomach.');
+      return;
+    }
+  }
+  const need = urgent(a);
+  if (need && id !== need && !(need === a.food && foods.includes(id))) {
+    say(selected, need === 'nap' ? 'I can’t keep my eyes open.' : 'I need to eat first.');
+    a.task = need;
+    a.autonomous = true;
+    return;
+  }
+  const woke = a.rest > 0;
+  const interrupted = woke || (foods.includes(a.task) && a.task !== id);
+  if (a.rest > 0 && id === 'nap') return;
+  if (interrupted) {
+    change(a, 'Gnosis', 9);
+    change(a, 'Fun', -12);
+  }
+  a.rest = 0;
+  a.autonomous = false;
+
   a.task = id;
   a.idle = 0;
-  say(
-    selected,
-    plots.includes(id)
-      ? a.drops
-        ? 'I’ll water it.'
-        : 'First, the pond.'
-      : id === 'gate'
-        ? 'Come on!'
-        : names[id]!.split(' · ')[0]!,
-    1.6,
-  );
-  if (id === 'gate') for (const b of people) b.task = 'gate';
+  if (id === 'gate')
+    for (const b of people) {
+      b.task = 'gate';
+      b.rest = 0;
+      b.autonomous = false;
+    }
+  if (woke) blame(selected, 'You made sleep. Let me use it.', 'I thought you liked mornings.');
+  else if (interrupted) blame(selected, 'He invented hunger. Then this.', 'I put apples everywhere.');
+  else if (plots.includes(id)) say(selected, a.drops ? 'I’ll water it.' : 'First, the pond.', 1.7);
+  else if (id === 'gate') say(selected, 'Come on!');
 }
 for (const id of [...plots, ...foods, 'pond', 'gate']) interact(id, names[id]!, () => order(id));
 cast.forEach((id, i) =>
@@ -203,7 +270,8 @@ cast.forEach((id, i) =>
     if (won) return;
     selected = i;
     const a = people[i]!;
-    say(i, a.drops ? 'I have water. Pick a flower.' : 'Which flower should I water?');
+    panel.show(a.x < width / 2);
+    if (a.needs.Gnosis >= 75) say(i, 'I can see the edge of the page.');
   }),
 );
 interact('god', names.god!, () =>
@@ -215,7 +283,7 @@ interact('god', names.god!, () =>
         ? 'Please don’t open it.'
         : time > 65
           ? 'The sun is nearly down.'
-          : 'Pick a flower. They’ll fetch water.',
+          : 'I made a world. They want out.',
     4,
   ),
 );
@@ -228,14 +296,13 @@ $('land').onclick = (e) => {
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
     ($('page') as unknown as SVGSVGElement).getScreenCTM()!.inverse(),
   );
-  if (people[selected]!.task === 'gate') people.forEach((b) => (b.task = ''));
+  order('walk');
   Object.assign(people[selected]!, {
-    task: 'walk',
     point: { x: clamp(p.x, 30, width - 30), y: clamp(p.y, 205, height - 15) },
   });
 };
 function openGate() {
-  return blooms.every((v) => v > 0);
+  return blooms.every((v) => v > 0) || people.every((a) => a.needs.Gnosis >= 75);
 }
 const dt = 0.05;
 function walk(a: Point & { name: string; left: boolean }, goal: Point, speed: number, scale: number) {
@@ -265,44 +332,124 @@ function destination(id: string, i: number) {
   point.y += id === 'pond' ? 18 : id === 'gate' ? 0 : 20;
   return point;
 }
+function decide(i: number) {
+  const a = people[i]!;
+  a.autonomous = true;
+  a.idle = 0;
+  a.task = choose(a);
+  if (!a.task) {
+    const bed = plots.find((bed, k) => !blooms[k] && !people.some((other) => other.task === bed));
+    if (bed && !openGate() && a.needs.Affection > 50 && blooms.some((v) => v > 0)) a.task = bed;
+    else {
+      a.task = 'walk';
+      a.point = { x: width * (i ? 0.65 : 0.35), y: height * (0.45 + Math.random() * 0.24) };
+    }
+  }
+  if (time < until) return;
+  if (a.task === 'nap') say(i, 'I’ll just close my eyes.');
+  else if (a.task === a.food)
+    say(
+      i,
+      a.lastMeal === a.food
+        ? 'Even breakfast repeats.'
+        : i
+          ? 'I want a pomegranate.'
+          : 'I could eat a whole tree.',
+    );
+  else if (a.task === 'talk') say(i, 'Can I tell you something?');
+  else if (pets.includes(a.task)) say(i, i ? 'Here, bunny.' : 'Where’s my duck?');
+  else if (plots.includes(a.task)) say(i, 'I’ll help.');
+}
 function updatePerson(i: number) {
   const a = people[i]!;
   if (a.free) return;
+  const diamond = $(a.name).querySelector<SVGGElement>('.diamond')!;
+  diamond.style.display = i === selected ? '' : 'none';
+  diamond.setAttribute('transform', a.rest ? 'translate(0 26)' : '');
+  $(a.name).classList.toggle('aware', a.needs.Gnosis >= 75);
+
+  const other = people[1 - i]!;
+  live(a, dt, !!a.task && a.task !== 'nap');
+  $(a.name).classList.toggle('napping', a.rest > 0);
+  if (a.rest > 0) {
+    if (i === selected) $('target').style.display = 'none';
+    a.rest = Math.max(0, a.rest - dt);
+    if (!a.rest) {
+      a.task = '';
+      a.idle = 4;
+    }
+    return;
+  }
+  if (!a.task && (a.idle > 5 || urgent(a))) decide(i);
+  if (a.task === 'nap') {
+    a.rest = 6;
+    $(a.name).classList.remove('walking');
+    if (i === selected) $('target').style.display = 'none';
+    return;
+  }
+
   const plot = plots.indexOf(a.task);
   const id = plot >= 0 && !a.drops ? 'pond' : a.task;
-  const goal = id === 'walk' ? a.point : id ? destination(id, i) : a;
+  const peer = id === 'talk' ? other : fauna.find((p) => p.name === id);
+  const goal = peer
+    ? { x: clamp(peer.x + (a.x < peer.x ? -74 : 74), 38, width - 38), y: peer.y }
+    : id === 'walk'
+      ? a.point
+      : id
+        ? destination(id, i)
+        : a;
   if (i === selected) {
     $('target').style.display = id ? '' : 'none';
     move('target', goal.x, goal.y);
   }
-  const arrived = walk(a, goal, time < a.boost ? 235 : 133, i === selected ? 0.95 : 0.87);
-  $(a.name).querySelector<SVGGElement>('.diamond')!.style.display = i === selected ? '' : 'none';
+  const arrived = walk(
+    a,
+    goal,
+    (time < a.boost ? 235 : 133) * (a.needs.Energy < 22 ? 0.68 : 1),
+    i === selected ? 0.95 : 0.87,
+  );
+
   move('mini' + i, 17 + (a.x / width) * 64, 56);
   if (!id) {
     a.idle += dt;
-    if (a.idle > 9 && a.drops && !openGate()) {
-      const thirsty = plots.find((bed, k) => !blooms[k] && !people.some((other) => other.task === bed));
-      if (thirsty && i !== selected && blooms.some((v) => v > 0)) {
-        a.task = thirsty;
-        say(i, 'I’ll get the next one.');
-      } else if (!blooms.some((v) => v > 0)) {
-        a.task = 'walk';
-        a.point = { x: width * (i ? 0.65 : 0.35), y: height * (0.45 + Math.random() * 0.23) };
+    return;
+  }
+  const closeEnough = peer && Math.hypot(peer.x - a.x, peer.y - a.y) < 85;
+  if (!arrived && !closeEnough) {
+    if (peer) {
+      a.idle += dt;
+      if (a.idle > 14) {
+        a.task = '';
+        a.idle = 0;
+        say(i, 'Wait for me next time.');
       }
-      a.idle = 0;
-    }
-    if (a.idle > 8 && !a.drops && !openGate()) {
-      a.task = 'pond';
-      a.idle = 0;
     }
     return;
   }
-  if (!arrived) return;
   a.idle = 0;
-  if (id === 'pond') {
+  const repeat = foods.includes(id) && eat(a, id);
+  if (id === 'talk') {
+    const result = talk(a, other);
+    if (other.task === 'talk') {
+      other.task = '';
+      other.idle = 0;
+    }
+    a.left = a.x > other.x;
+    other.left = !a.left;
+    if (result === 'rejected') say(1 - i, 'Can this wait?');
+    else if (result === 'remember') say(i, 'We had this talk yesterday.');
+    else say(i, a.needs.Affection > 70 ? 'I’d pick you again.' : 'Do you ever dream of outside?');
+  } else if (pets.includes(id)) {
+    change(a, 'Fun', a.pet === id ? 52 : 33);
+    change(a, 'Company', 11);
+    const pet = fauna.find((p) => p.name === id)!;
+    pet.wait = 3;
+    say(i, id === 'Duck' ? 'He made you waterproof.' : 'You’re real, right?');
+  } else if (id === 'pond') {
     a.drops = Math.max(a.drops, 1);
     if (plot >= 0) return;
   } else if (plot >= 0) {
+    change(a, 'Fun', 6);
     a.drops--;
     blooms[plot] = 25;
     if (openGate()) say(i, 'Quick! Tap the gate!', 4);
@@ -317,7 +464,7 @@ function updatePerson(i: number) {
     blooms.forEach((v, k) => {
       if (v) blooms[k] = 32;
     });
-    say(i, 'It keeps the flowers alive.');
+    say(i, blooms.some((v) => v) ? 'It keeps the flowers alive.' : 'I remember eating this tomorrow.');
   } else if (id === 'vine') {
     lure = time + 14;
     fauna.forEach((pet, k) => {
@@ -338,6 +485,7 @@ function updatePerson(i: number) {
     )
       return;
     won = true;
+    panel.close();
     remember = 'You brought us back.';
     say(2, 'Who will I make tomorrow for?', 1000);
     for (const b of people) {
@@ -346,25 +494,29 @@ function updatePerson(i: number) {
     }
     $('target').style.display = 'none';
   }
+  if (repeat) blame(i, 'A whole universe. Same lunch.', 'You said it was your favorite.');
   a.task = '';
 }
-pets.forEach((name, i) =>
-  interact(name, name, () => {
-    if (won) return;
-    const a = fauna[i]!;
-    a.wait = 0;
-    a.goal = { ...spot('pond'), x: spot('pond').x + 70 * i - 70 };
-    say(selected, ['Off you hop.', 'She knows the way.', 'Back to the pond.'][i]!);
-  }),
-);
+pets.forEach((name) => interact(name, names[name]!, () => order(name)));
 function tick() {
   if (!won) time += dt;
+  if (replyAt && time >= replyAt) say(2, reply);
+  $('god').classList.toggle('sad', won || time < sadUntil);
+  const focus = people[selected]!;
+  const activity = focus.rest ? 'Sleeping' : focus.task ? names[focus.task]!.split(' · ')[0] : 'Idle';
+  panel.render(focus, activity + (focus.task && focus.autonomous ? ' · own choice' : ''));
+
   if (time >= 90 && !won) {
-    remember = openGate()
-      ? 'We were so close.'
-      : blooms.some((v) => v)
-        ? 'They were alive a moment ago.'
-        : 'Same sun. Same morning.';
+    const adam = people[0]!;
+    remember = adam.rest
+      ? 'I was just falling asleep.'
+      : adam.task === 'talk'
+        ? 'What was I saying?'
+        : openGate()
+          ? 'We were so close.'
+          : blooms.some((v) => v)
+            ? 'They were alive a moment ago.'
+            : 'Same sun. Same morning.';
     reset();
   }
   move('sun', 44 + ((width - 88) * time) / 90, 44 - 15 * Math.sin((time / 90) * Math.PI), 0.78);
@@ -376,6 +528,8 @@ function tick() {
     $('stem' + i).setAttribute('transform', `rotate(${-60 * (1 - Math.min(1, value / 9))})`);
     $('stem' + i).style.filter = $('seal' + i).style.filter = value ? '' : 'grayscale(1)';
   });
+  const revealed = people.every((a) => a.needs.Gnosis >= 75);
+  if (revealed && $('doors').style.display !== 'none' && !won) say(1, 'There was never a lock.', 4);
   $('doors').style.display = openGate() ? 'none' : '';
   people.forEach((a, i) => {
     if (!won) updatePerson(i);
@@ -410,11 +564,16 @@ function tick() {
   $('speech').style.display = until > time ? '' : 'none';
   const person = people[voice];
   const sx = person?.x ?? spot('god').x;
-  const sy = person ? person.y - 235 : spot('god').y - 320;
-  const x = clamp(sx, 218, width - 218),
-    y = Math.max(45, sy);
+  const sy = person ? person.y - 239 : spot('god').y - 320;
+  const x = clamp(sx, bubbleWidth + 12, width - bubbleWidth - 12),
+    y = Math.max(voice === 2 ? 78 : 45, sy);
   move('speech', x, y);
-  $('tail').setAttribute('d', `M0 10L${sx - x} 34`);
+  const r = bubbleWidth;
+  const tip = clamp(sx - x, -r + 6, r - 6);
+  $('balloon').setAttribute(
+    'd',
+    `M${-r} -9Q${-r + 1} -35 ${-r + 30} -34Q0 -37 ${r - 23} -33Q${r + 5} -32 ${r} -4Q${r} 15 ${r - 28} 13L12 14L${tip} 34L-7 14L${-r + 25} 14Q${-r} 14 ${-r} -9Z`,
+  );
 }
 reset();
 tick();
