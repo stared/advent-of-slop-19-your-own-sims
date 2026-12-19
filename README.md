@@ -2,7 +2,9 @@
 
 [Play Eden](https://stared.github.io/advent-of-slop-19-your-own-sims/) · Day 19 of [Advent of AI Slop](https://advent-of-slop.quesma.com/)
 
-Every morning the same apple falls. Adam and Eve have twenty seconds before breakfast begins again. Click the drawing to interrupt their routine.
+Select Adam or Eve, then click a flower. They fetch water from the pond and help each other. Keep all three flowers blooming and click the gate to escape before the sun crosses the garden. Each morning lasts 90 seconds. Click the laptop to start another.
+
+Red apples make you run faster. Golden apples hold two drops of water. Pomegranates refresh the blooms. Grapes call the sheep, rabbit and duck over to the vine.
 
 Run locally with `pnpm install` and `pnpm dev`. Use `pnpm build` for the static site.
 

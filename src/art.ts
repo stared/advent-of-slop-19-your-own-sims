@@ -95,10 +95,111 @@ const laptop =
         `<g id="mini${i}" stroke-width="1.7">${dot(0, -17, 5, 'white')}${p('M0-12V-5L-4 0M0-5L4 0M-5-7L0-11L5-7')}${p('M0-34L3-29L0-24L-3-29Z', '#8dff30')}</g>`,
     )
     .join('');
+const flower = (color: string) =>
+  Array.from({ length: 6 }, (_, i) => g(0, 0, 1, dot(0, -14, 10, color), i * 60)).join('') +
+  dot(0, 0, 9, '#ffcb42');
+const colors = ['#ff7676', '#c8a4ff', '#ffdb52'];
+const gate =
+  p('M-100 0V-104C-102-251 104-245 100-104V0Z', '#e7d8b4') +
+  p('M-77 0V-105C-76-216 78-215 77-105V0Z', '#fff') +
+  p('M-99-42h21m-21-46h21m-14-51 20 9m15-55 13 20M0-212v23m56 5-12 18m48 28-21 8m28 42H78m21 46H78') +
+  '<g id="doors">' +
+  p('M-76 0v-106C-76-216 76-214 76-106V0Z', '#bc8353') +
+  p('M0-186V0M-25-178V0M25-178V0M-52-161V0M52-161V0') +
+  p('M-76-114H-3V-99H-76ZM76-114H3V-99H76ZM-76-40H-3V-25H-76ZM76-40H3V-25H76Z', '#986237') +
+  dot(-13, -67, 6, '#ffce58') +
+  dot(13, -67, 6, '#ffce58') +
+  '</g>' +
+  colors
+    .map((c, i) => g((i - 1) * 53, i === 1 ? -192 : -176, 0.87, `<g id="seal${i}">${flower(c)}</g>`))
+    .join('');
+const pool =
+  p('M-138 0C-130-51-51-36-24-54C23-85 147-45 135-3C130 16 73 18 58 38C33 70-153 53-138 0Z', '#a0e3ff') +
+  p('M-85-7h29m10 33h55M61-18h37M37 9h15M-120 6h12', 'none') +
+  p('M-90-21l-10-49m14 50 6-34M89 25l12-48m-7 47 19-25') +
+  p('M-105-81l4 16q7 6 8-2l-4-16q-7-8-8 2M98-35l-1 16q4 7 8 0l3-16q-4-8-10 0', '#a8713d') +
+  p('M-35-16C-70-36 11-50 10-25Q9-11-26-14L-20-24Z', '#80c64c');
+export const water = p('M0-34C-2-26-17-12-13-3Q0 14 13-3C17-12 2-26 0-34Z', '#68ccff') + p('M-6-10l1 4');
+export const snack = g(-16, -28, 0.54, apple);
+const grass = p('M-7-6L-2 0L-1-12M3-1L9-8');
+export const landscape = (width: number, height: number) =>
+  Array.from({ length: 54 }, (_, i) => {
+    const x = 24 + ((i * 137 + i * i * 31) % (width - 48));
+    const y = height * 0.36 + ((i * 71 + i * i * 9) % (height * 0.61));
+    return g(x, y, 0.5 + (i % 6) * 0.09, grass, (i % 28) - 14);
+  }).join('');
 export const scenery = `
-<g id="tree">${g(182, 323, 0.88, tree)}</g>
-<g id="fruit">${g(280, 339, 0.71, apple, 24)}</g>
-<g id="god">${g(982, 137, 0.97, snake + `<g class="mane">${g(0, 0, 1, lion(), -9)}</g>`)}</g>
-<g id="computer">${g(825, 285, 1.12, laptop, -4)}
-<path id="lid" d="M828 279L947 271L959 354L837 363Z" fill="#222"/></g>
-`;
+<g id="gate">${gate}</g>
+<g id="tree">${g(0, 0, 0.94, tree)}</g>
+<g id="god">${g(0, -210, 0.86, snake + `<g class="mane">${g(0, 0, 1, lion(), -9)}</g>`)}</g>
+<g id="computer">${g(-55, -81, 1, laptop, -4)}</g>
+<g id="pond">${pool}</g>
+${colors
+  .map(
+    (c, i) => `<g id="bed${i}">
+<rect x="-51" y="-116" width="102" height="140" stroke="none" fill="transparent"/>
+${p('M-50 2Q-31-16 0-11Q36-17 50 2Q11 19-50 2Z', '#cf9967') + p('M-32 0l7-1m40 3 12-2') + g(-2, -15, 0.94, leaf) + g(-1, -18, -0.8, leaf, 82)}
+<g id="stem${i}">${p('M0 0Q-5-42 0-77')}${g(0, -78, 1, flower(c))}</g>
+</g>`,
+  )
+  .join('')}`;
+const grape =
+  leaf +
+  [
+    [0, 5],
+    [18, 6],
+    [36, 4],
+    [9, 21],
+    [27, 21],
+    [18, 36],
+  ]
+    .map(([x, y]) => dot(x!, y!, 10, '#9356bf'))
+    .join('') +
+  p('M18 0Q15-20 1-24');
+const pom =
+  dot(0, 0, 24, '#df4557') + p('M-8-22L-13-34L-3-30L4-37L9-30L15-34L9-21', '#de4450') + p('M-15-10l-2 7');
+const branch = p(
+  'M-42 0Q-7-11-18-93L-65-139L-56-148L-14-115L0-180L8-144L6-78L59-118L63-104L13-56Q10-13 39 0L6-5L-9 4L-13-5Z',
+  '#b97c48',
+);
+const crown = p(
+  'M-55-93C-132-80-125-170-88-177Q-108-220-49-220C-39-269 39-262 48-217Q106-220 96-161C133-93 72-77 39-95Q6-67-11-98Q-25-81-55-93Z',
+  '#68af50',
+);
+const trellis =
+  p('M-78 0L-84-135H-68L-62 0ZM77 0L85-135H68L62 0Z', '#c78d59') +
+  p('M-113-106H113V-122H-113Z', '#c78d59') +
+  p('M-90-4C-115-84-59-63-93-124S-20-128 36-136S78-84 91-25');
+export const orchard = `
+<g id="gold">${g(0, 0, 0.62, tree.replaceAll('#f45340', '#ffce21').replaceAll('#93c957', '#c3db61'))}</g>
+<g id="pom">${branch + crown}${[
+  [-76, -163],
+  [-23, -202],
+  [31, -167],
+  [66, -129],
+  [-36, -126],
+  [29, -220],
+]
+  .map(([x, y]) => g(x!, y!, 0.59, pom, x! % 18))
+  .join('')}</g>
+<g id="vine">${trellis}${Array.from({ length: 10 }, (_, i) => g(-101 + i * 21, -124, 1.3, leaf, i % 2 ? 34 : -37)).join('')}${[-93, -48, -2, 48].map((x, i) => g(x, -100 + (i % 2) * 17, 0.85, grape, 7)).join('')}</g>`;
+const bunny =
+  p('M-38-16Q-41-49-8-44Q-16-96-3-88L9-59Q14-97 24-89L21-53Q50-27 21-19Q19-5-3-5L-34-4Z', 'white') +
+  dot(24, -38, 2) +
+  dot(-42, -20, 9, 'white') +
+  p('M29-29l4 1M-4-78l7 17M17-78l-2 16');
+const sheep =
+  p('M-41-16Q-70-34-43-48Q-43-72-17-66Q5-86 20-65Q47-71 46-42Q58-8 29-11Q11 3-6-10Q-29 3-41-16Z', 'white') +
+  p('M25-50Q4-62 3-45Q11-37 23-42Q43-5 60-29L51-55Q41-73 25-50Z', '#655041') +
+  dot(43, -48, 3, 'white');
+const duck =
+  p('M-45-35Q-18-21 7-35Q-4-63 21-66Q43-63 36-38Q54-6 8-5Q-39-1-45-35Z', '#ffdf65') +
+  p('M36-51l21 8-21 5Z', '#fa9122') +
+  dot(25, -52, 2) +
+  p('M7-23Q-6-5-24-26');
+export const animals = [bunny, sheep, duck].map(
+  (a, i) => '<path class="feet" d="M-23-20L-26 0h8M13-20L12 0h9"/>' + g(0, i === 1 ? -6 : 0, 1, a),
+);
+export const sun =
+  dot(0, 0, 23, '#ffd44e') +
+  Array.from({ length: 12 }, (_, i) => g(0, 0, 1, p('M0-30l1-9'), 30 * i)).join('');
