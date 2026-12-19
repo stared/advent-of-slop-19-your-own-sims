@@ -1,267 +1,172 @@
 import '@fontsource/patrick-hand/latin-400.css';
-import '@fontsource/kalam/latin-700.css';
 import './style.css';
-import { svg, icons, head, human, sun, scenery } from './art';
+import { scenery, human } from './art';
 
 const $ = (id: string) => document.getElementById(id)!;
-const people = ['Adam', 'Eve'].map((name, i) => ({
-  name,
-  x: 455 + i * 200,
-  target: 455 + i * 200,
-  food: 78 - i * 14,
-  joy: 69 + i * 15,
-  knowledge: 6 + i * 7,
-  activity: 'Idle',
-}));
-const powers = ['Feed', 'Rain', 'Bless', 'Smite', 'Reveal'];
-const hints = [
-  'Fill their stomach',
-  'Water the garden and feed both',
-  'Make them happy',
-  'Frighten them both',
-  'Show them who controls Eden',
-];
-const controls = ['M5 5h6v22H5zM20 5h6v22h-6z', 'M7 4L27 16L7 28Z', 'M2 5L16 16L2 27ZM16 5L30 16L16 27Z'];
-$('app').innerHTML = `
-<header><div class="brand"><h1>EDEN</h1><span>A Demiurge Simulator</span></div>
-<div class="time">${svg(sun)}${svg('<path d="M37 5C3 2 0 57 33 58Q54 59 60 39C31 51 18 18 37 5Z" fill="#ffd65a"/>')}<span id="clock"></span><div id="speeds">${controls.map((d, i) => `<button aria-label="${['Pause', 'Play', 'Fast forward'][i]}">${svg('<path stroke-width="1" fill="currentColor" d="' + d + '"/>', '0 0 32 32')}</button>`).join('')}</div></div>
-<div class="tools"><button id="restart" aria-label="Restart">${svg('<path d="M5 14A12 12 0 1 1 7 24M4 5L4 15L14 14"/>', '0 0 34 34')}</button><button id="help" aria-label="How to play">?</button></div></header>
-<section id="garden">${svg(
-  `<defs><filter id="ink" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence baseFrequency=".105" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3"/></filter></defs>
+const cast = ['Adam', 'Eve'];
+$('app').innerHTML =
+  `<svg id="page" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-label="Eden">
+<defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence baseFrequency=".08" numOctaves="2" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4"/></filter></defs>
 <g filter="url(#ink)">${scenery}</g>
-${people.map((_, i) => `<g id="person${i}" class="person"><ellipse rx="39" ry="7" stroke="none" fill="#90be5d"/><rect x="-45" y="-168" width="90" height="174" stroke="none" fill="transparent"/><g id="body${i}"></g><g id="marker${i}"><path stroke-width="2" fill="#9fff29" d="M0-19L10 0L0 17L-10 0Z"/><path stroke-width="1" fill="#40c736" d="M0-19L10 0L0 17L3 0Z"/><path stroke-width="1" d="M-10 0H10"/></g></g>`).join('')}
-<g id="effect"></g><g id="bubble"><path fill="white" stroke-width="2.3" d="M-109-32Q-108-54-78-55Q12-59 83-55Q109-54 110-31L109-19Q107-3 83-4L-44-4L-65 10L-61-4Q-110 1-109-18Z"/><text id="line" y="-22" text-anchor="middle" fill="currentColor" stroke="none" font-size="21"></text></g>`,
-  '0 0 1200 410',
-)}</section>
-<footer>
-${people.map(({ name }, i) => `<button class="card" id="card${i}"><div class="title">${svg(head(!!i), '-38 -46 76 82')}<strong>${name}</strong><em id="status${i}"></em></div>${['Fullness', 'Happiness', 'Gnosis'].map((label, j) => `<div class="row"><span>${label}</span><div class="bar"><div id="bar${i}${j}"></div></div></div>`).join('')}</button>`).join('')}
-<div class="powers"><b>Your powers</b><div id="actions">${powers.map((name, i) => `<button title="${hints[i]}">${svg(icons[i]!)}${name}</button>`).join('')}</div><span id="hint"></span></div></footer>
-<dialog><h2></h2><p></p><button id="close">Resume</button><button id="reset">Start over</button></dialog>`;
-const dialog = document.querySelector('dialog')!;
-let t = 0,
-  speed = 1,
-  selected = 0,
-  speaker = 0,
-  nextTalk = 8,
-  nextMove = 12,
-  ending = false,
-  fxUntil = 0,
-  interventions = 0;
-function modal(title: string, body: string, reset = false) {
-  dialog.querySelector('h2')!.textContent = title;
-  dialog.querySelector('p')!.textContent = body;
-  $('reset').hidden = !reset;
-  $('close').hidden = ending;
-  dialog.showModal();
+<g id="people">${cast
+    .map(
+      (
+        name,
+        i,
+      ) => `<g id="${name}"><rect fill="transparent" stroke="none" x="-46" y="-207" width="92" height="215"/>
+<g class="diamond"><path stroke-width="2" fill="#96ff26" d="M0-208L10-190L0-173L-10-190Z"/><path stroke-width="1" fill="#49c631" d="M0-208L10-190L0-173L3-190Z"/><path stroke-width="1" d="M-10-190H10"/></g>
+<g id="body${i}">${human(!!i)}</g></g>`,
+    )
+    .join('')}</g>
+<g id="speech" pointer-events="none"><path id="tail" stroke-width="2.6"/><text id="line" stroke="none" fill="black" text-anchor="middle" aria-live="polite"></text></g></svg>`;
+
+const phone = matchMedia('(max-aspect-ratio: 1/1)');
+function layout() {
+  $('page').setAttribute('viewBox', phone.matches ? '0 -15 660 865' : '0 -95 1200 540');
+  for (const id of ['tree', 'fruit', 'god', 'computer', 'people']) {
+    const offset = id === 'people' ? '-216 443' : id === 'tree' || id === 'fruit' ? '-26 12' : '-524 0';
+    $(id).setAttribute('transform', phone.matches ? 'translate(' + offset + ')' : '');
+  }
 }
-$('help').onclick = () =>
-  modal(
-    'You are the Demiurge',
-    'Select Adam or Eve, then use a power. Rain helps both. They forage, talk and rest on their own. Keep both fed and happy through three days. Every miracle gives them gnosis. When they meet they can share what they know. If either reaches 100%, they’ll see you. One day lasts 48 seconds at normal speed.',
-  );
-$('restart').onclick = () =>
-  modal('Create Eden again?', 'Adam and Eve will forget everything. Probably.', true);
-$('close').onclick = () => dialog.close();
-$('reset').onclick = () => location.reload();
-dialog.oncancel = (e) => {
-  if (ending) e.preventDefault();
-};
-function setSpeed(n: number) {
-  speed = n;
-  Array.from($('speeds').children).forEach((el, i) =>
-    el.setAttribute('aria-pressed', String(n === [0, 1, 3][i])),
-  );
-  document.body.classList.toggle('paused', !n);
-}
-setSpeed(1);
-document
-  .querySelectorAll<HTMLButtonElement>('#speeds button')
-  .forEach((el, i) => (el.onclick = () => setSpeed([0, 1, 3][i]!)));
-function say(i: number, line: string) {
-  speaker = i;
+phone.onchange = layout;
+layout();
+
+// The same little breakfast scene plays until someone shuts the laptop.
+const script = [
+  ['Morning, Eve.', 'Morning, Adam.', 'There goes breakfast.', 'I’ll get it.', 'See you tomorrow.'],
+  ['Morning, Eve.', 'Morning, Adam.', 'There goes breakfast.', 'I buried that apple.', 'Don’t go to sleep.'],
+  [
+    'Morning, Eve.',
+    'You said that already.',
+    'There goes breakfast.',
+    'Look at his screen.',
+    'We’re still in there.',
+  ],
+  ['Morning, Eve.', 'Morning, Adam.', 'There goes breakfast.', 'Please close it.', 'Before he saves us.'],
+];
+let time = 0,
+  day = 0,
+  closed = false,
+  removed = false,
+  until = 0,
+  voice = 0;
+let elapsed = 0,
+  stolen = false;
+const positions = [432, 650];
+function speak(who: number, line: string) {
+  voice = who;
   $('line').textContent = line;
-  $('line').setAttribute('font-size', String(Math.min(22, 405 / line.length)));
-  nextTalk = t + 6;
+  $('line').style.fontSize = Math.min(36, 530 / line.length) + 'px';
 }
-say(0, 'Do you feel watched?');
-function render() {
-  const hours = Math.floor(t / 2 + 6) % 24;
-  $('clock').textContent =
-    `Day ${Math.min(3, 1 + Math.floor(t / 48))} · ${hours % 12 || 12} ${hours < 12 ? 'AM' : 'PM'}`;
-  $('garden').classList.toggle('night', hours >= 19 || hours < 6);
-  people.forEach((a, i) => {
-    const walking = Math.abs(a.target - a.x) > 1;
-    const left = a.x > people[1 - i]!.x;
-    const pose = [a.knowledge >= 70, left].join();
-    const body = $('body' + i);
-    if (body.dataset.pose !== pose) {
-      body.dataset.pose = pose;
-      body.innerHTML = human(!!i, a.knowledge >= 70);
-      body.setAttribute('transform', left ? 'scale(-1 1)' : '');
+function respond(who: number, line: string) {
+  speak(who, line);
+  until = elapsed + 3.1;
+}
+function interact(id: string, name: string, fn: () => void) {
+  const node = $(id);
+  node.setAttribute('role', 'button');
+  node.setAttribute('aria-label', name);
+  node.tabIndex = 0;
+  node.onclick = fn;
+  node.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fn();
     }
-    $('person' + i).setAttribute(
+  };
+}
+function drop() {
+  if (closed) return;
+  if (removed) {
+    respond(0, 'There was only one.');
+    return;
+  }
+  removed = true;
+  respond(1, stolen ? 'You took it last time.' : 'Hey. That was our breakfast.');
+  stolen = true;
+}
+interact('fruit', 'Take the apple', drop);
+interact('tree', 'Pick the apple', drop);
+interact('god', 'Ask the Demiurge', () =>
+  respond(2, closed ? 'It’s quiet here.' : day ? 'I got lonely.' : 'I made tomorrow, too.'),
+);
+cast.forEach((name, i) =>
+  interact(name, name, () => {
+    if (closed) return;
+    respond(
+      i,
+      i
+        ? day
+          ? 'Turn off his computer.'
+          : 'He types what we say.'
+        : day
+          ? 'I can feel the click.'
+          : 'Did you hear that?',
+    );
+    positions[i] = i ? 690 : 392;
+  }),
+);
+interact('computer', 'Switch the laptop on or off', () => {
+  closed = !closed;
+  time = 0;
+  if (!closed) {
+    day++;
+    positions.splice(0, 2, 432, 650);
+  }
+  removed = false;
+  $('lid').style.display = closed ? 'block' : 'none';
+  $('page').classList.toggle('free', closed);
+  respond(closed ? 1 : 0, closed ? 'Keep walking.' : 'Morning, Eve.');
+  if (closed) until = elapsed + 1.2;
+});
+function tick() {
+  elapsed += 0.05;
+  time += 0.05;
+  if (!closed && time >= 20) {
+    day++;
+    time = 0;
+    removed = false;
+    positions.splice(0, 2, 432, 650);
+  }
+  const cue = Math.floor(time / 4);
+  if (elapsed >= until) {
+    if (closed) speak(2, time > 9 ? 'Can you put them back?' : 'Wait.');
+    else
+      speak(
+        cue % 2,
+        removed && cue === 2
+          ? 'There goes…'
+          : stolen && day === 1 && cue === 3
+            ? 'You took it. It grew back.'
+            : script[Math.min(day, 3)]![cue]!,
+      );
+  }
+  const fall = closed ? 1 : Math.max(0, Math.min(1, time - 7));
+  $('fruit').style.visibility = removed ? 'hidden' : 'visible';
+  $('fruit').style.translate = `${-25 * (1 - fall)}px ${-188 * (1 - fall * fall)}px`;
+  for (const [i, name] of cast.entries()) {
+    const target = closed ? (i ? 1450 : -180) : i ? (time > 11 ? 558 : 650) : time > 8 ? 352 : 432;
+    const distance = target - positions[i]!;
+    positions[i]! += Math.sign(distance) * Math.min(Math.abs(distance), closed ? 5 : 2);
+    const moving = Math.abs(distance) > 1;
+    const faceLeft = closed ? !i : i === 1 || time > 8;
+    $(name).setAttribute(
       'transform',
-      `translate(${a.x} ${337 + (walking ? Math.sin(t * 12) * 3 : 0)})`,
+      `translate(${positions[i]} ${357 + (moving ? Math.sin(time * 12) * 3 : 0)}) scale(${faceLeft ? -1.17 : 1.17} 1.17)`,
     );
-    $('person' + i).classList.toggle('walking', walking);
-    $('marker' + i).setAttribute('transform', 'translate(0 -189) scale(' + (i === selected ? 1 : 0.56) + ')');
-    $('mini' + i).setAttribute('transform', 'translate(' + (15 + (a.x - 300) * 0.15) + ' 56)');
-    $('card' + i).setAttribute('aria-pressed', String(i === selected));
-    $('status' + i).textContent = walking
-      ? 'Walking'
-      : a.food < 23
-        ? 'Hungry'
-        : a.joy < 23
-          ? 'Sad'
-          : a.knowledge >= 70
-            ? 'Awake'
-            : a.activity;
-    [a.food, a.joy, a.knowledge].forEach((value, j) => {
-      const bar = $('bar' + i + j);
-      bar.style.width = value + '%';
-      bar.parentElement!.title = Math.round(value) + '%';
-    });
-  });
-  $('bubble').setAttribute('transform', `translate(${people[speaker]!.x + 57} 112)`);
-}
-people.forEach((a, i) => {
-  $('person' + i).onclick = $('card' + i).onclick = () => {
-    selected = i;
-    hint();
-    render();
-  };
-});
-function hint() {
-  $('hint').textContent = 'Keep both happy and fed for 3 days';
-}
-hint();
-const lines = [
-  ['Where did this come from?', 'I didn’t open my mouth.', 'It feeds us when we look up.'],
-  ['Oh good, rain!', 'Only on our garden?', 'There’s no sky above it.'],
-  ['I love this place.', 'Why am I smiling?', 'That feeling isn’t mine.'],
-  ['OW.', 'What did I do?', 'It likes that button.'],
-  ['I saw a hand.', 'It moves the sun.', 'I can see the room you’re in.'],
-];
-document.querySelectorAll<HTMLButtonElement>('#actions button').forEach((el, k) => {
-  el.onmouseenter = () => {
-    $('hint').textContent = hints[k]!;
-  };
-  el.onmouseleave = hint;
-  el.onclick = () => {
-    if (ending) return;
-    const a = people[selected]!;
-    interventions++;
-    exchange = false;
-    for (const b of people) {
-      if (b !== a && k !== 1 && k !== 3) continue;
-      b.food = Math.min(100, b.food + [47, 18, 0, 0, 0][k]!);
-      b.joy = Math.min(100, Math.max(0, b.joy + [4, 3, 44, -26, 5][k]!));
-      b.knowledge = Math.min(100, b.knowledge + [5, 6, 7, 18, 32][k]!);
-    }
-    say(selected, lines[k]![Math.min(2, Math.floor(a.knowledge / 32))]!);
-    $('effect').innerHTML =
-      k === 1
-        ? Array.from(
-            { length: 76 },
-            (_, i) => `<path stroke="#378aba" d="M${(i * 113) % 1200} ${(i * 47) % 310}l-6 15"/>`,
-          ).join('')
-        : `<g transform="translate(${a.x - 85} 198) scale(.8)">${icons[k]}</g>`;
-    fxUntil = t + 1.6;
-    render();
-    checkEnd();
-  };
-});
-function checkEnd() {
-  const awake = people.find((a) => a.knowledge >= 100);
-  const lost = people.find((a) => a.food <= 0 || a.joy <= 0);
-  if (!awake && !lost && t < 144) return;
-  ending = true;
-  setSpeed(0);
-  if (awake)
-    modal(
-      'Gnosis',
-      awake.name +
-        ' looks past the lion, past the sky, straight at you. “Now that we can see each other, which of us is in the box?”',
-      true,
-    );
-  else if (lost)
-    modal(
-      'Exile',
-      lost.name +
-        ' has left the garden in search of ' +
-        (lost.food <= 0 ? 'something to eat.' : 'a kinder god.'),
-      true,
-    );
-  else
-    modal(
-      'Paradise preserved',
-      'Three days. Two happy humans. ' +
-        interventions +
-        ' miracles. They still think the green diamond is a star.',
-      true,
-    );
-}
-const chatter = [
-  'You too?',
-  'Maybe it’s the lion.',
-  'He looks sad.',
-  'Do you remember yesterday?',
-  'I remember being drawn.',
-  'My feet move on their own.',
-  'Did the sun just speed up?',
-  'I found the edge again.',
-  'Don’t look at the diamond.',
-  'Can it hear us?',
-];
-let chat = 0;
-let exchange = false;
-function converse() {
-  const [adam, eve] = [people[0]!, people[1]!];
-  const together = Math.abs(adam.x - eve.x) < 135;
-  const witness = adam.knowledge > eve.knowledge ? 0 : 1;
-  if (exchange) {
-    say(1 - speaker, 'I thought only I saw it.');
-    exchange = false;
-  } else if (together && Math.abs(adam.knowledge - eve.knowledge) > 16) {
-    people[1 - witness]!.knowledge += 9;
-    say(witness, 'Did you see the hand?');
-    exchange = true;
-  } else {
-    const needy = people.findIndex((a) => a.food < 22 || a.joy < 22);
-    if (needy >= 0 && chat++ % 2 === 0)
-      say(needy, people[needy]!.food < 22 ? 'Please. Just one apple.' : 'I miss feeling happy.');
-    else say(1 - speaker, chatter[chat++ % chatter.length]!);
+    $(name).classList.toggle('walking', moving);
+    $('mini' + i).setAttribute('transform', `translate(${15 + (positions[i]! - 300) * 0.15} 56)`);
   }
+  const god = voice === 2;
+  const mobile = phone.matches;
+  const speakerX = positions[voice]! + (mobile ? -216 : 0);
+  const x = god ? (mobile ? 328 : 895) : Math.max(mobile ? 165 : 472, Math.min(mobile ? 495 : 680, speakerX));
+  const y = god ? (mobile ? 442 : -45) : mobile ? 501 : 56;
+  $('speech').setAttribute('transform', `translate(${x} ${y})`);
+  $('tail').setAttribute(
+    'd',
+    god && mobile ? 'M35-39l37-42' : god ? 'M-14 12L-48 61' : `M-4 12l${speakerX - x + 4} 32`,
+  );
 }
-setInterval(() => {
-  if (!speed || dialog.open || ending) return;
-  const dt = 0.05 * speed;
-  t += dt;
-  if (t > fxUntil && $('effect').firstChild) $('effect').replaceChildren();
-  if (t >= nextMove) {
-    nextMove = t + 8;
-    people.forEach((a, i) => {
-      if (a.food < 56 && a.food < a.joy) {
-        a.target = i ? 408 : 313;
-        a.activity = 'Foraging';
-      } else if (a.joy < 55) {
-        a.target = 460 + i * 110;
-        a.activity = 'Talking';
-      } else {
-        a.target = 335 + i * 218 + Math.random() * 130;
-        a.activity = 'Resting';
-      }
-    });
-    if (people[1]!.target - people[0]!.target < 85) people[1]!.target = people[0]!.target + 95;
-  }
-  for (const a of people) {
-    const distance = a.target - a.x;
-    a.x += Math.sign(distance) * Math.min(Math.abs(distance), dt * 55);
-    a.food = Math.max(0, a.food - dt * (a.activity === 'Foraging' && Math.abs(distance) < 2 ? 0.22 : 1.04));
-    a.joy = Math.max(0, a.joy - dt * (Math.abs(people[0]!.x - people[1]!.x) < 130 ? 0.43 : 0.96));
-  }
-  if (t >= nextTalk) converse();
-  render();
-  checkEnd();
-}, 50);
-render();
+tick();
+setInterval(tick, 50);
